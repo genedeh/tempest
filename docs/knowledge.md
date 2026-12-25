@@ -15,6 +15,7 @@ The plot outline is paraphrased from Yen Press's official English volume descrip
 - [Races and evolution](#races-and-evolution)
 - [Power system](#power-system)
   - [Skills and ability families](#skills)
+  - [Complete named skill catalog](skill-catalog.md)
   - [Magic, arts, and combat](#magic-arts-and-combat)
   - [Weapons and equipment](#weapons-and-equipment)
 - [Main character index](#main-character-index)
@@ -242,7 +243,7 @@ A skill is a supernatural system for activating one or more abilities. A **power
 
 The formal classes are not one flat ladder. **Intrinsic** describes where an ability comes from; **Common, Extra, Unique, and Ultimate** describe broad skill classes; **resistance and nullification** describe defensive functions that can appear at different levels or as sub-skills.
 
-The classifications and named branches below follow the cited community taxonomy as broadly as the available light-novel reference pages allow. The effect-family tables explain what abilities do, but are representative rather than a claim to enumerate every named sub-skill held by every character across all 23 volumes.
+The classifications and effect families below explain the system. For the individual names and concise function notes, see the [complete named skill catalog](skill-catalog.md). It records the Fandom category inventory by overlapping class; the community wiki spans multiple continuities, so each entry is not automatically confirmed as light-novel canon.
 
 | Formal class or axis | What it means | Typical behavior and limits |
 | --- | --- | --- |
@@ -672,7 +673,7 @@ The cover art is useful for character design and palette. For architecture, ever
 
 These community wiki pages are useful as an index because they cite specific light novel volumes or chapters. Confirm high-stakes details in the cited book.
 
-- [Skill](https://tensura.fandom.com/wiki/Skill), [Common Skill](https://tensura.fandom.com/wiki/Common_Skill), [Extra Skill](https://tensura.fandom.com/wiki/Extra_Skill), [Unique Skill](https://tensura.fandom.com/wiki/Unique_Skill), [Ultimate Skill](https://tensura.fandom.com/wiki/Ultimate_Skill), [Ultimate Skill type pairs](https://tensura.fandom.com/wiki/Skill/Type), and [Resist Skill](https://tensura.fandom.com/wiki/Resist_Skill) - skill acquisition, class distinctions, evolution, named families, effect examples, and resistance/nullification inventory.
+- [Skill](https://tensura.fandom.com/wiki/Skill), [Intrinsic Skill](https://tensura.fandom.com/wiki/Intrinsic_skill), [Common Skill](https://tensura.fandom.com/wiki/Common_skill), [Extra Skill](https://tensura.fandom.com/wiki/Extra_skill), [Unique Skill](https://tensura.fandom.com/wiki/Unique_skill), [Ultimate Skill](https://tensura.fandom.com/wiki/Ultimate_skill), the [Ultimate Skill list and users](https://tensura.fandom.com/wiki/Ultimate_skill/List_%26_users), [Ultimate Skill type families](https://tensura.fandom.com/wiki/Skill/Type), and [Resist Skill](https://tensura.fandom.com/wiki/Resist_skill) - skill acquisition, class distinctions, named entries, family types, and resistance/nullification inventory. The [named skill catalog](skill-catalog.md) links each indexed skill page.
 - [Magic](https://tensura.fandom.com/wiki/Magic) and [Art](https://tensura.fandom.com/wiki/Art) - magic branches, combat Arts, and the distinction between an ability, spell, and trained technique.
 - [Equipment](https://tensura.fandom.com/wiki/Equipment), [Genesis Grade](https://tensura.fandom.com/wiki/Genesis_Grade), [Legend Grade](https://tensura.fandom.com/wiki/Legend_Grade), and [God Grade](https://tensura.fandom.com/wiki/God_Grade) - equipment grades, types, materials, cores, and named examples.
 - [Central World](https://tensura.fandom.com/wiki/Central_World), [Magic Continent](https://tensura.fandom.com/wiki/Magic_Continent), and [Central World map index](https://tensura.fandom.com/wiki/Map:Central_World) - basis for the original regional orientation map in `references/images/`; its coastline shapes and distances are explicitly illustrative.
