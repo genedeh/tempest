@@ -63,9 +63,9 @@ The World Language is the world's impersonal announcement and recognition mechan
 
 The Great Jura Forest begins as a vast, monster-filled wilderness between human nations. Rimuru's settlement becomes a political and trade center whose citizens include goblins, ogres, wolves, lizardfolk, orcs, dwarves, demons, undead, and other peoples. Tempest's defining experiment is a multi-species state with roads, workshops, food supply, schools, diplomacy, a guild relationship, and a dungeon economy.
 
-![Light-novel-inspired regional orientation map of the Tensura Central World](../references/images/central-world-regional-map.png)
+![Detailed atlas map of the Tensura Central World with labeled regions](../references/images/central-world-regional-map.png)
 
-This is an original, source-based orientation map, not an official light-novel map plate. The major region placements follow the Central World and Magic Continent descriptions; coastlines, distances, and internal borders are illustrative and not to scale. The editable [SVG source](../references/images/central-world-regional-map.svg), parchment asset, and source notes are in `references/images/`.
+This is an original, source-informed atlas map, not an official light-novel map plate. The labeled region placements follow the Central World and Magic Continent descriptions; terrain, coastlines, distances, and internal borders are illustrative and not to scale. The editable [SVG label layer](../references/images/central-world-regional-map.svg), terrain artwork, and source notes are in `references/images/`.
 
 ```mermaid
 flowchart LR
