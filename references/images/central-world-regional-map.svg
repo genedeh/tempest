@@ -1,0 +1,151 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1536" height="1024" viewBox="0 0 1536 1024" role="img" aria-labelledby="title desc">
+  <title id="title">Tensura Central World regional orientation map</title>
+  <desc id="desc">An original, not-to-scale atlas-style diagram showing the relative positions of the Ice Continent, Magic Continent, El Dorado, Great Jura Forest and major nations. Relative placement follows the Tensura Fandom Central World and Magic Continent descriptions; coastline shapes are illustrative.</desc>
+  <defs>
+    <filter id="soft-shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="7" result="blur"/>
+      <feOffset dy="5" result="offset"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.23"/></feComponentTransfer>
+      <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <pattern id="forest" width="26" height="24" patternUnits="userSpaceOnUse">
+      <path d="M13 3 5 17h16Z" fill="#6b8a52" stroke="#425e3e" stroke-width="1.5"/>
+      <path d="M13 11v9" stroke="#425e3e" stroke-width="2"/>
+    </pattern>
+    <pattern id="mountain" width="48" height="42" patternUnits="userSpaceOnUse">
+      <path d="M4 37 20 8l17 29Z" fill="#b89b70" stroke="#735b43" stroke-width="1.8"/>
+      <path d="m15 17 5-9 6 10-6-2Z" fill="#eee1c1"/>
+    </pattern>
+    <linearGradient id="land" x1="0" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#dce0b4"/>
+      <stop offset="0.55" stop-color="#d2d1a2"/>
+      <stop offset="1" stop-color="#c6c18f"/>
+    </linearGradient>
+    <linearGradient id="ice" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e7efe8"/>
+      <stop offset="1" stop-color="#bed3ce"/>
+    </linearGradient>
+    <style>
+      .display { font: 700 31px Georgia, 'Times New Roman', serif; letter-spacing: 3px; fill: #423222; }
+      .subtitle { font: 15px Georgia, 'Times New Roman', serif; letter-spacing: 1.4px; fill: #725c42; }
+      .continent { font: 700 17px Georgia, 'Times New Roman', serif; letter-spacing: 2.5px; fill: #5c6447; }
+      .region { font: 700 17px Georgia, 'Times New Roman', serif; fill: #342d25; }
+      .small { font: 14px Georgia, 'Times New Roman', serif; fill: #453a2e; }
+      .tiny { font: 12px Georgia, 'Times New Roman', serif; fill: #5b4d3c; }
+      .callout { fill: #f4edda; fill-opacity: 0.93; stroke: #8a7658; stroke-width: 1.3; rx: 5; }
+      .leader { fill: none; stroke: #594734; stroke-width: 1.6; }
+      .border { fill: none; stroke: #3f5542; stroke-width: 4; stroke-linejoin: round; }
+      .subborder { fill: none; stroke: #80785c; stroke-width: 1.5; stroke-dasharray: 7 7; opacity: 0.68; }
+      .site { fill: #8e3c2c; stroke: #f5edda; stroke-width: 3; }
+    </style>
+  </defs>
+
+  <image x="0" y="0" width="1536" height="1024" href="parchment-texture.png" preserveAspectRatio="none"/>
+  <rect x="34" y="30" width="1468" height="956" rx="18" fill="none" stroke="#765e42" stroke-width="2.4"/>
+  <rect x="44" y="40" width="1448" height="936" rx="14" fill="none" stroke="#b39a70" stroke-width="1"/>
+
+  <text x="768" y="77" text-anchor="middle" class="display">THE CENTRAL WORLD</text>
+  <text x="768" y="105" text-anchor="middle" class="subtitle">TENSURA • REGIONAL ORIENTATION • SCHEMATIC, NOT TO SCALE</text>
+
+  <!-- Northern Ice Continent -->
+  <path d="M600 147 C652 126 718 139 753 126 C802 113 847 131 887 125 C933 132 973 157 1002 185 C995 222 966 248 934 267 C891 284 851 269 816 286 C778 278 741 287 705 268 C668 256 629 236 608 207 C589 185 584 165 600 147Z" fill="url(#ice)" stroke="#526b70" stroke-width="3" filter="url(#soft-shadow)"/>
+  <path d="M623 170 C673 148 710 163 751 148 M796 145 C851 142 893 157 938 184 M659 225 C711 247 751 250 790 263 M847 270 C894 255 927 234 962 210" fill="none" stroke="#fbf7e9" stroke-width="4" opacity="0.7"/>
+  <text x="795" y="194" text-anchor="middle" class="continent">ICE CONTINENT</text>
+  <circle cx="867" cy="224" r="7" class="site"/>
+  <path d="M867 224 902 240" class="leader"/>
+  <rect x="899" y="229" width="140" height="30" class="callout"/>
+  <text x="969" y="249" text-anchor="middle" class="small">Frost Palace</text>
+  <text x="794" y="252" text-anchor="middle" class="tiny">Guy Crimson • Velzard</text>
+
+  <!-- Magic Continent -->
+  <path d="M164 346 C222 300 302 289 378 313 C454 292 523 319 590 301 C669 281 738 310 805 301 C878 282 943 305 1008 296 C1082 290 1142 316 1205 309 C1285 315 1362 347 1392 408 C1425 468 1388 522 1398 578 C1407 645 1364 709 1311 738 C1272 783 1208 821 1145 814 C1071 852 998 823 930 842 C855 868 788 840 720 855 C648 874 573 844 510 855 C430 868 353 833 303 797 C247 767 213 709 203 652 C169 595 180 536 153 485 C130 431 134 382 164 346Z" fill="url(#land)" stroke="#3f5542" stroke-width="4" filter="url(#soft-shadow)"/>
+  <path d="M188 376 C292 346 395 358 470 389 C539 415 612 394 681 417 C755 440 811 422 881 410 C961 392 1038 408 1110 385 C1194 364 1286 389 1362 430" class="subborder"/>
+  <path d="M265 690 C353 662 419 678 481 708 C566 747 630 728 702 743 M911 472 C990 485 1040 514 1081 555 C1125 598 1191 618 1305 612" class="subborder"/>
+  <text x="1077" y="784" text-anchor="middle" class="continent">MAGIC CONTINENT</text>
+
+  <!-- Great Canaat Mountains and Dwargon -->
+  <path d="M704 339 C756 316 813 331 860 319 C911 313 971 329 1021 352 L1001 397 C938 380 886 390 837 379 C789 388 742 374 704 389Z" fill="url(#mountain)" stroke="#735b43" stroke-width="2"/>
+  <rect x="781" y="304" width="174" height="27" class="callout"/>
+  <text x="868" y="323" text-anchor="middle" class="small">Great Canaat Mountains</text>
+  <circle cx="850" cy="412" r="7" class="site"/>
+  <path d="M850 412 901 432" class="leader"/>
+  <rect x="898" y="420" width="172" height="32" class="callout"/>
+  <text x="984" y="441" text-anchor="middle" class="small">Dwargon • underground</text>
+
+  <!-- West: Barren Lands, Lubelius, Western Nations -->
+  <path d="M202 425 C252 403 315 401 363 424 C383 456 368 496 345 518 C298 530 250 511 219 486Z" fill="#d8c19a" opacity="0.9" stroke="#9a7953" stroke-width="1.5"/>
+  <path d="M227 452 259 431 M250 478 289 449 M294 493 326 461 M316 516 346 486" stroke="#aa8c62" stroke-width="3" opacity="0.55"/>
+  <circle cx="293" cy="463" r="7" class="site"/>
+  <rect x="181" y="367" width="194" height="46" class="callout"/>
+  <text x="278" y="386" text-anchor="middle" class="region">Barren Lands</text>
+  <text x="278" y="403" text-anchor="middle" class="tiny">Dagruel's western domain</text>
+  <path d="M293 463 280 414" class="leader"/>
+
+  <circle cx="438" cy="500" r="7" class="site"/>
+  <rect x="367" y="523" width="156" height="32" class="callout"/>
+  <text x="445" y="544" text-anchor="middle" class="small">Holy Empire of Lubelius</text>
+  <path d="M438 500 445 523" class="leader"/>
+
+  <circle cx="596" cy="526" r="7" class="site"/>
+  <rect x="490" y="468" width="180" height="45" class="callout"/>
+  <text x="580" y="487" text-anchor="middle" class="region">Western Nations</text>
+  <text x="580" y="504" text-anchor="middle" class="tiny">Blumund • Farmus • Ingrassia</text>
+  <path d="M596 526 603 513" class="leader"/>
+
+  <!-- Jura Forest and Tempest -->
+  <path d="M664 459 C704 431 759 432 803 447 C853 436 911 456 934 494 C957 536 944 592 921 623 C899 667 855 692 811 680 C766 699 711 675 687 642 C659 611 649 560 656 516Z" fill="#b9c69a" stroke="#4e6a47" stroke-width="3"/>
+  <path d="M686 475 C734 455 779 457 811 465 C858 454 904 481 917 514 L911 582 C894 634 853 662 811 651 C768 672 718 642 691 612 C672 577 669 522 686 475Z" fill="url(#forest)" opacity="0.82"/>
+  <text x="802" y="505" text-anchor="middle" class="region" fill="#253d2b">Great Jura Forest</text>
+  <circle cx="824" cy="558" r="8" class="site"/>
+  <rect x="846" y="540" width="224" height="48" class="callout"/>
+  <text x="958" y="560" text-anchor="middle" class="region">Jura-Tempest Federation</text>
+  <text x="958" y="578" text-anchor="middle" class="tiny">Tempest • Rimuru's capital</text>
+  <path d="M824 558 846 563" class="leader"/>
+  <path d="M685 574 C742 549 781 553 814 565 C848 578 885 609 919 606" fill="none" stroke="#6586a1" stroke-width="5" opacity="0.85"/>
+  <text x="728" y="604" class="tiny" fill="#476b84">Great Ameld River</text>
+
+  <!-- South: Sarion -->
+  <circle cx="789" cy="752" r="7" class="site"/>
+  <rect x="707" y="781" width="180" height="42" class="callout"/>
+  <text x="797" y="799" text-anchor="middle" class="region">Sorcerous Dynasty</text>
+  <text x="797" y="815" text-anchor="middle" class="tiny">of Sarion • south of Jura</text>
+  <path d="M789 752 797 781" class="leader"/>
+
+  <!-- East: Milim territory and Eastern Empire -->
+  <circle cx="1082" cy="554" r="7" class="site"/>
+  <rect x="1000" y="485" width="210" height="49" class="callout"/>
+  <text x="1105" y="505" text-anchor="middle" class="region">Milim's Territory</text>
+  <text x="1105" y="522" text-anchor="middle" class="tiny">includes former Eurazania</text>
+  <path d="M1082 554 1098 534" class="leader"/>
+
+  <circle cx="1275" cy="574" r="7" class="site"/>
+  <rect x="1208" y="612" width="220" height="48" class="callout"/>
+  <text x="1318" y="632" text-anchor="middle" class="region">Eastern Empire</text>
+  <text x="1318" y="649" text-anchor="middle" class="tiny">Nasca • far east</text>
+  <path d="M1275 574 1311 612" class="leader"/>
+
+  <!-- El Dorado southwest continent -->
+  <g transform="translate(0 -30)">
+  <path d="M121 817 C155 786 208 782 244 799 C286 789 323 812 341 847 C339 883 315 909 280 919 C247 946 202 929 172 935 C135 920 112 884 121 817Z" fill="#d5bb8d" stroke="#715d45" stroke-width="3" filter="url(#soft-shadow)"/>
+  <path d="M215 866 241 817l27 49Z" fill="#8d7052" stroke="#634c3c" stroke-width="2"/>
+  <path d="M228 838 241 817l12 23Z" fill="#eee1c1"/>
+  <path d="M238 868 C250 879 256 889 251 902" fill="none" stroke="#a64f36" stroke-width="4"/>
+  <text x="228" y="970" text-anchor="middle" class="continent">EL DORADO</text>
+  <text x="228" y="990" text-anchor="middle" class="tiny">Leon Cromwell • southwest continent</text>
+  </g>
+
+  <!-- Compass and legend -->
+  <g transform="translate(1432 170)">
+    <circle r="36" fill="#f3ecd8" fill-opacity="0.86" stroke="#786247" stroke-width="1.5"/>
+    <path d="M0-29 8 0 0 29-8 0Z" fill="#755c40"/>
+    <path d="M-29 0 0-8 29 0 0 8Z" fill="#b18b56"/>
+    <circle r="5" fill="#f3ecd8" stroke="#755c40" stroke-width="1.3"/>
+    <text x="0" y="-46" text-anchor="middle" class="small">N</text>
+  </g>
+  <rect x="1086" y="876" width="390" height="76" class="callout"/>
+  <circle cx="1110" cy="899" r="6" class="site"/>
+  <text x="1126" y="904" class="tiny">major site / political center</text>
+  <path d="M1101 925h38" class="subborder"/>
+  <text x="1150" y="930" class="tiny">approximate regional boundary</text>
+  <text x="1104" y="945" class="tiny">Source-based relative placement; shapes and distances are illustrative.</text>
+</svg>

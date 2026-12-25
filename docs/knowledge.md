@@ -14,6 +14,9 @@ The plot outline is paraphrased from Yen Press's official English volume descrip
 - [Reincarnation, summoning, and otherworlders](#reincarnation-summoning-and-otherworlders)
 - [Races and evolution](#races-and-evolution)
 - [Power system](#power-system)
+  - [Skills and ability families](#skills)
+  - [Magic, arts, and combat](#magic-arts-and-combat)
+  - [Weapons and equipment](#weapons-and-equipment)
 - [Main character index](#main-character-index)
 - [Story guide by light novel volume](#story-guide-by-light-novel-volume)
 - [Chloe, Chronoa, and the time loop](#chloe-chronoa-and-the-time-loop)
@@ -59,6 +62,10 @@ The World Language is the world's impersonal announcement and recognition mechan
 ## Geography and political powers
 
 The Great Jura Forest begins as a vast, monster-filled wilderness between human nations. Rimuru's settlement becomes a political and trade center whose citizens include goblins, ogres, wolves, lizardfolk, orcs, dwarves, demons, undead, and other peoples. Tempest's defining experiment is a multi-species state with roads, workshops, food supply, schools, diplomacy, a guild relationship, and a dungeon economy.
+
+![Light-novel-inspired regional orientation map of the Tensura Central World](../references/images/central-world-regional-map.png)
+
+This is an original, source-based orientation map, not an official light-novel map plate. The major region placements follow the Central World and Magic Continent descriptions; coastlines, distances, and internal borders are illustrative and not to scale. The editable [SVG source](../references/images/central-world-regional-map.svg), parchment asset, and source notes are in `references/images/`.
 
 ```mermaid
 flowchart LR
@@ -231,26 +238,87 @@ The Hero's Egg is a potential state associated with hero awakening. Like the Dem
 
 ### Skills
 
-A skill is a supernatural activation system that performs one or more powers or "authorities." The user often does not need to know the underlying physics; intent, energy, compatibility, and will shape the result. A skill is not just a spell name, and the strongest skill does not automatically win every encounter.
+A skill is a supernatural system for activating one or more abilities. A **power/effect** is what happens (for example, seeing at long range, eating and analyzing a target, or making a barrier); a **skill** is the recognized mechanism that grants, organizes, and activates that effect. An **authority** is a high-order permission or control over a principle of the world, especially in an Ultimate Skill. A skill can contain several named sub-skills, and a single effect can sometimes be achieved by a skill, spell, Art, tool, or trained technique. Those terms do not mean the same thing.
 
-| Type | What it generally means |
+The formal classes are not one flat ladder. **Intrinsic** describes where an ability comes from; **Common, Extra, Unique, and Ultimate** describe broad skill classes; **resistance and nullification** describe defensive functions that can appear at different levels or as sub-skills.
+
+The classifications and named branches below follow the cited community taxonomy as broadly as the available light-novel reference pages allow. The effect-family tables explain what abilities do, but are representative rather than a claim to enumerate every named sub-skill held by every character across all 23 volumes.
+
+| Formal class or axis | What it means | Typical behavior and limits |
+| --- | --- | --- |
+| Intrinsic | An ability arising from a species, bloodline, or individual nature. It can be Common- or Extra-level, and rare abilities may be much higher. | Often fits the user's body or race particularly well. “Intrinsic” is a source label, not automatically a tier above Ultimate. |
+| Common Skill | A basic, usually narrow ability. It may be learned, innate, or an individual function inside a larger skill. | Often performs one clear job and has limited flexibility, but a simple Common Skill can still be dangerous in the right matchup. |
+| Extra Skill | A more developed and versatile class commonly reached through practice, mastery, or evolution. | Its label alone does not guarantee strength: an exceptional Extra Skill can rival or outperform a weaker Unique Skill in a specific use. |
+| Unique Skill | A rare, personal skill connected to a user's identity, need, desire, or soul. | Usually has several related functions and can change with its holder. “Unique” does not mean every effect is unbeatable or combat-oriented. |
+| Ultimate Skill | An authority-class skill, often formed by evolving a Unique Skill or receiving a great authority. | Can assert control over natural or spiritual laws. Other Ultimate Skills, administrative authority, ultimate-level magic, God-grade equipment, will, conditions, or a compatible counter can contest it. |
+| Resist Skill | Defensive functions that reduce, tolerate, or manage an effect. | Coverage is specific: resistance to one class does not imply resistance to all physical, spiritual, elemental, or status effects. |
+| Nullification | A defensive function that cancels a defined effect class much more completely than a resistance. | It is not universal immunity. Some damage classes have no listed nullification, and certain nullifications have special availability or counter-rules. |
+| Ultimate Gift / Ultimate Enchantment | Gift-like or bestowed forms associated with Ultimate-level power. | The wiki distinguishes gifts bestowed through a soul corridor from enchantments bestowed outside it. They are not interchangeable names for a natural Ultimate Skill awakening. |
+
+**Acquisition and growth.** A skill can come from physiology, strong desire, learned mastery, inheritance, another skill, a spiritual connection, or an outside gift. When the World Language recognizes a skill, the process consumes energy. Desire is a catalyst, not a guarantee: soul capacity, will, energy, timing, and compatibility matter. Skills may be practiced, merged, reorganized, or evolved; an evolved skill can retain the useful functions of its components. A holder can therefore have a top-level skill containing many sub-skills without those sub-skills each being separate top-level skills.
+
+#### What skills and abilities do
+
+These are practical effect families, not additional formal ranks. A skill may span several rows, and the same effect family can also be produced by magic, an Art, equipment, or a species trait.
+
+| Effect family | Typical effects | Examples and distinctions |
+| --- | --- | --- |
+| Sensing and information | Detecting magicules, people, danger, or distant targets; thought communication; analysis, appraisal, or prediction. | Farsight and Thought Communication are Common Skill examples. Great Sage/Raphael are far broader analysis and support systems, not ordinary “vision” powers. |
+| Offense and damage | Strikes, projectiles, elemental attacks, poison, corrosion, sound, gravity, or damage to spiritual bodies. | Water Blade, Voice Cannon, Poison Breath, and Paralyzing Breath illustrate simple effects. A spell or weapon can produce similar outcomes by a different mechanism. |
+| Defense and survival | Armor, barriers, body strengthening, evasion, damage reduction, regeneration, resistance, or nullification. | Body Armor, Scale Armor, Self-Regeneration, and Strengthen are Common examples. Physical defense alone does not guarantee spiritual or magic defense. |
+| Movement and positioning | Flight, propulsion, high-speed movement, concealment, spatial transfer, or control of distance. | Gravity Flight and Hydraulic Propulsion are examples; teleportation and dimensional movement require their own skill, magic, or authority and are not synonyms for speed. |
+| Control and utility | Binding, coercion, sealing, interference, concealment, communication, or manipulating a target's actions. | Coercion, Steel Thread, Sticky Thread, and Telepathy show different kinds of control or utility. Mind influence is distinct from physical restraint. |
+| Recovery and transformation | Healing, regeneration, status removal, body alteration, evolution support, or changing form. | Recovery can target the body, spiritual body, or soul; a technique that repairs one layer may not repair the others. |
+| Creation, absorption, and storage | Producing objects or barriers, consuming or storing targets, copying/analyzing properties, or combining components. | Predator's consumption and analysis develop through Rimuru's later skills; it is an individual progression, not a normal slime template. |
+| Summoning and command | Calling spirits, monsters, daemons, or other entities; establishing contracts or command links. | Summoning magic is a spell family, while an intrinsic or skill-based summon can use a different system. |
+| Time and world-law effects | Acceleration, limited past travel, time stop or action in a suspended world, and high-level law manipulation. | These are separate capabilities with narrow conditions. Chloe's Time Traveler is a constrained, loop-linked past-travel skill, not free date selection or generic time stop. |
+
+#### Resistances and nullifications
+
+The Fandom Resist Skill inventory separates specific resistances from nullifications. These are examples of the documented named coverage, not a claim that a character naturally possesses every entry.
+
+| Resistance family | Documented examples |
 | --- | --- |
-| Intrinsic | Inborn or race-linked abilities, including species, bloodline, and individual traits. |
-| Common | Narrow, basic effects with limited flexibility. |
-| Extra | More versatile learned or developed powers, often the highest ordinary tier reached through practice alone. |
-| Unique | Rare, individual powers reflecting a person's deep desire, identity, or central need. They can grow or change with the user. |
-| Ultimate | High-level authorities that can interfere with or rewrite laws of the world. They often overpower lower-tier effects, but comparable authorities, strong will, special countermeasures, or conditions can contest them. |
-| Resist / nullification | Defensive skills. A resistance reduces or manages an effect; a nullification negates a defined class of effect more completely. These are functional categories and can exist alongside the broader tiers. |
+| Status and body conditions | Abnormal Condition, Paralysis, Poison, Sleep, Pain |
+| Physical and piercing damage | Physical Attack, Pierce |
+| Elemental and environmental damage | Cold, Electricity, Flame Attack, Heat, Natural Effects, Thermal Fluctuation |
+| Corrosive effects | Corrosion |
+| Magic and spiritual damage | Magic, Holy-Demonic Attack, Spiritual Attack |
 
-Skills can combine, evolve, or be reorganized. A later form may preserve the useful effects of earlier component skills. This is why Rimuru's ability list changes so dramatically and why one character can hold a complex set of sub-skills within a larger authority.
-
-Skills can arise from a race, be learned through mastery, be inherited, be granted as a gift, or crystallize from a strong desire and a soul capable of sustaining them. The World Language recognizes the event, and forming a skill consumes energy. A wish alone is not a guarantee: the user's will, soul, energy, timing, and compatibility all matter. Merging or evolving skills can create a more flexible power that retains the functions of its components.
+Listed nullifications include Abnormal Condition, Corrosion, Flame Attack, Natural Effects, Pain, Physical Attack, Poison, Spiritual Attack, and Thermal Fluctuation. Coverage is not symmetrical: the reference notes that Holy-Demonic Attack has resistance but not nullification, and that Magic Nullification is an intrinsic giant ability rather than a Resist Skill. A “nullification” should therefore be read as immunity to its named class, not immunity to every attack.
 
 **Representative progression:** Rimuru begins with Great Sage and Predator. Their later developments include Raphael, Lord of Wisdom; Gluttony and Beelzebuth, Lord of Gluttony; and, after additional integrations and evolution, Azathoth, God of the Void. Ciel is a named Manas associated with the evolved intelligence behind Rimuru's skill system. This progression is particular to Rimuru, not a normal recipe.
 
 Other major examples include Uriel, Lord of Vows; Michael, Lord of Justice; Satanael, Lord of Wrath; and skills whose names draw on mythic or religious traditions. The name often signals a broad authority, but it does not fully describe all sub-functions.
 
+#### Representative named powers
+
+This is a practical reading key for major examples already central to the novel; it is not a complete roster of every named skill or sub-skill.
+
+| Named skill / power | What it does in broad terms |
+| --- | --- |
+| Great Sage -> Raphael, Lord of Wisdom | Develops from Rimuru's analysis and thought-support skill into a high-order computation and management authority. Its functions include accelerated thought, parallel operation, analytical appraisal, prediction, chant cancellation, and skill alteration. Ciel is the Manas that later develops from this intelligence; Ciel is not simply another skill name. |
+| Predator -> Gluttony -> Beelzebuth, Lord of Gluttony | Rimuru's consumption line can devour, isolate, analyze, store, reproduce, and later consume souls or powerful targets. The exact range changes with evolution and integrations; ordinary Predator is not automatically the same as Beelzebuth. |
+| Uriel, Lord of Vows | A barrier and spatial authority associated with protection, containment, and control of space. It illustrates how one Ultimate Skill can package several related functions rather than one attack. |
+| Michael, Lord of Justice | An angelic Ultimate Skill centered on domination and control. Its developed will is the Manas called Michael; the skill and the thinking being should be distinguished when reading the late-war plot. |
+| Usurper and Mathematician | Hinata's abilities combine analysis and calculated prediction with a conditional ability to take or reproduce another's power. They work through her own skill set and conditions, not as an unlimited copy-everything rule. |
+| Time Traveler | Chloe's Unique Skill, with an automatic, constrained past-travel function tied to the repeating history. It does not provide arbitrary time-stop or date-selection powers. |
+
+Ultimate Skills are often organized around a mythic title, but the title is a family or authority label, not a full move list. Sub-skills and practical effects can differ by holder, evolution, and the conditions under which the power awakens.
+
 Many late-series conflicts involve two families of Ultimate Skills: the angelic Seven Virtues and the demonic Seven Deadly Sins. The families are tied to Veldanava's lost authorities and circulate among powerful holders. A skill name can move between users, evolve, or gain a will of its own, so a list of names is not a simple fixed roster of owners.
+
+| Seven Virtues family | Seven Deadly Sins family |
+| --- | --- |
+| Uriel, Lord of Vows | Lucifer, Lord of Pride |
+| Michael, Lord of Justice | Satanael, Lord of Wrath |
+| Raphael, Lord of Wisdom | Beelzebuth, Lord of Gluttony |
+| Sariel, Lord of Hope | Belphegor, Lord of Sloth |
+| Metatron, Lord of Purity | Asmodeus, Lord of Lust |
+| Raguel, Lord of Charity | Mammon, Lord of Greed |
+| Gabriel, Lord of Patience | Leviathan, Lord of Envy |
+
+These are the paired family labels in the Fandom Skill/Type index. The list groups Ultimate Skill families, not permanent owners, and translation can vary (for example, Uriel's epithet is also rendered “Lord of Covenants”).
 
 ### Manas and intelligent skills
 
@@ -258,13 +326,88 @@ A **Manas** is a named, highly developed information-being or will associated wi
 
 ### Magic, arts, and combat
 
-Magic generally creates an effect by applying an image or idea through a magical law. Incantations and hand signs help a caster focus; a skilled caster with a clear mental image may omit them. The major families include elemental or aspectual magic, spirit magic, holy magic, and summoning magic. The novels also use dark, illusion, engraving, soul, and other specialized forms. Translation labels vary between editions and reference pages.
+Magic forms effects by applying a mental image, formula, spirit contract, or other magical principle. Incantations, gestures, circles, and materials focus a caster; a sufficiently skilled caster may compress or omit some of those aids. Magic uses energy and magical laws, while a skill is a recognized ability system. A spell can imitate a skill's outcome, but its mechanism, cost, counter, and reliability may differ.
 
-Skills and magic overlap, but they are not the same. A skill can execute magic-like effects, while a spell is often a deliberately constructed image or formula. Martial arts, swordsmanship, aura control, tactical training, and magical technique can be powerful without being a named skill. Holy magic, spirit magic, and anti-magic fields interact with spiritual beings in different ways, so a monster's raw magicule level is not the only relevant defense.
+#### Magic families
 
-The broad spell families include magic that shapes magicules directly, magic that works through elemental spirits, holy magic built around spiritual or holy forces, and summoning magic that calls entities across boundaries. Specialized branches include dark, illusion, soul, and body or physics effects. Incantations and gestures are focusing tools; a sufficiently trained caster can sometimes replace them with a clear mental image. Barriers and anti-magic fields can suppress, filter, or redirect effects, but their strength and compatibility matter.
+The reference taxonomy has four main branches and several specialized branches. Labels vary by translation and by how a reference page groups spirit magic.
 
-Late-series combat also separates several ideas that are easy to confuse: moving quickly, crossing space, controlling time, and acting in a suspended world are not the same power. Time Traveler is a constrained past-travel skill. It should not be treated as a general time-stop or free spacetime-navigation ability.
+| Magic branch | How it works / common use |
+| --- | --- |
+| Aspectual Magic | Directly shapes magicules and the caster's image or mana to make a magical phenomenon, such as controlling an aspect of nature. It can be disrupted by compatible magicule or holy effects; ordinary physical resistance may be irrelevant. |
+| Elemental / Spirit Magic | Draws on elementals or spirits and their authority over an element. Contracts, spirit cooperation, summoning, or fusion can matter; the result follows the spirit's nature. |
+| Holy Magic | Uses holy power, faith, or spiritrons for miracles, healing, dispelling curses, and attacks especially effective against monsters and undead. Holy effects are not simply “light-element” attacks. |
+| Summoning Magic | Calls a being from another place or plane. Spatial-magic skill and a stable summoning method are important; the summoned being is not merely a projectile. |
+| Dark Magic | A specialized branch strongly associated with daemons and underworld powers. |
+| Engraving / Rune Magic | Writes magical instructions or enchantments into people, objects, or devices; it can produce persistent or autonomous magical equipment. |
+| Illusion Magic | Alters perception or spiritual senses and can affect a target's spiritual body, not only create a visual trick. |
+| Physics Magic | A late-series, Rimuru-developed branch that creates a purely physical result not sustained by magicules, allowing it to bypass some anti-magic defenses. |
+| Primitive Magic | A late-series, miracle-like category described as capable of wish-like effects, including in a suspended world. The community page is marked incomplete, so treat its details as provisional. |
+| Soul Magic | Manipulates laws tied to a spirit's own element through elemental souls. |
+| True Dragon Magic | A power associated with True Dragon factors and attributes. Rare recipients may show related abilities under exceptional protection. |
+| Other named techniques | The wiki collects additional named effects here; it is not one coherent, fully defined school. |
+
+#### Arts and trained techniques
+
+Arts are practiced techniques or combat systems. They can be formidable without being skills and can incorporate magic, aura, weapon technique, or specialized training.
+
+| Art family | What distinguishes it |
+| --- | --- |
+| Battlewill | Fighting spirit and aura used to strengthen a body or weapon, hide presence, form aura effects, suppress regeneration, or support flight. It is fast and often needs no spell chant. |
+| Drago Fist | Milim's hand-to-hand fighting method combined with battlewill. |
+| Dragon Fist | A dragon-oriented hand-to-hand and battlewill tradition associated with Velgrynd and Long; it can transmit power or memories across generations. |
+| Hazy Style | A sword school created by Byakuya Araki and passed to Hakurou, centered on refined sword technique and aura. |
+| Magic as an Art | Spellcasting used as a practiced technique, including chanting, energy gathering, and magic-circle work. |
+| Magic-weapon Art | Combines a weapon with magic through enchantment, a skill such as Magic Aura, or controlled spell manipulation. |
+| Mystic Art | Fuses battlewill and magic into magic-infused aura, allowing physical and magical effects to work together. |
+| Phantasmal Style | Dino's swordplay incorporating the Sloth/Belphegor illusion effect. |
+| Veldora-Style Killing Arts | Veldora's martial family, including techniques he rebuilt from manga-inspired ideas inside the story. |
+
+#### Combat interactions
+
+Skills, spells, Arts, and equipment can overlap in result but differ in source. Barriers and anti-magic fields can suppress, filter, or redirect magic; they do not automatically block a skill, spiritual strike, or physical attack. A physical body, spiritual body, soul, and information core can each have different defenses. Late-series fights further separate movement speed, spatial transfer, time manipulation, and operation in a suspended world. A counter depends on mechanism and compatibility, not only on the attack's label or the fighter's energy total.
+
+### Weapons and equipment
+
+Weapon **shape**, enchantment **type**, and equipment **grade** are separate axes. A sword is a shape; “Holy Weapon” describes an enchantment family; “Legend” describes a grade. A shield or armor can carry magic and a grade too. Gear can improve an owner's output, provide a special effect, or in rare cases act as a living partner.
+
+#### Equipment grades
+
+| Grade | Meaning in the reference taxonomy |
+| --- | --- |
+| Normal | Ordinary, commonly forged equipment. |
+| Special | Often enhanced with magic; typical of adventurer gear. |
+| Rare | High-quality gear capable of materially raising an adventurer's combat ability; a complete set is difficult for even A-rank adventurers to obtain. |
+| Unique | A masterpiece or heirloom with unusual properties, rarely available on the market. |
+| Legend | Magisteel or other high-grade equipment exposed to dense magicules for years and evolved. Such items are rare and may be sealed. Kurobe is the named story blacksmith known for making Legend-grade gear. |
+| God | A living or tsukumogami-like object that recognizes a worthy owner, can repair itself by consuming magicules, and may change form to suit that owner. |
+| Genesis | A separate, exceptional class above the ordinary grade list, not merely another common market tier. The Fandom index names nine: Ark, Artha, Asura, Deva, Dharma, Kama, Memory, World, and Elpis. Their origins and holders are tied to the setting's highest powers; they are generally unsafe for weaker users and can be sealed to present as God-grade. |
+
+Grades are not a guaranteed result in a duel. A user's compatibility, skill, enchantment, durability, sealing, and conditions still matter. Genesis claims are from the community equipment index and should be checked against the relevant late light-novel volume when an exact owner or history matters.
+
+#### Weapon and equipment forms
+
+Tensura uses familiar weapon families rather than a separate power-ranking system by shape:
+
+| Weapon / gear family | Typical use and examples |
+| --- | --- |
+| Short and long blades | Knives, swords, katana, rapiers, and greatswords trade concealment, reach, thrusting, and cutting emphasis. A sword Art can matter more than the blade's shape. |
+| Polearms | Spears and halberds extend reach, control approach lanes, and combine thrusts with sweeping or hooking actions. |
+| Impact and chopping arms | Axes, hammers, clubs, and crushing weapons concentrate force or deliver heavy blows; a magic effect can change what damage they inflict. |
+| Ranged arms | Bows and crafted firearms or launchers attack at distance. Ammunition, enchantment, aim, and whether the effect is physical or magical all matter. |
+| Defensive gear | Shields, armor, and protective accessories block or redirect attacks, carry barriers or resistances, or support the wearer's skill. Physical armor alone does not stop spiritual or law-level effects. |
+| Restraint and specialty gear | Chains, threads, and other specialized implements bind, trip, entangle, or set up a follow-up attack. Their control effect may come from material, user technique, or enchantment. |
+
+Armor, accessories, and tools are equipment even when they are not weapons. There is no canon rule that a sword outranks a spear or that one shape is automatically stronger; grade, material, enchantment, reach, user's Art, and matchup determine its function.
+
+#### Enchantments, cores, and materials
+
+- **Holy Weapon:** gear enchanted with Holy Magic. It can carry holy effects useful against monsters or spiritual targets.
+- **Magic Weapon:** gear enchanted with Aspectual Magic. Rune/Engraving Magic can inscribe effects into a weapon or tool; the reference says an item can hold at most two engraved magic types and that an engraving is not ordinarily removable.
+- **Blade Cores:** magic marbles carrying elemental power that fit into a weapon's slots. Core combinations create different effects. A core socket is an equipment feature, not a skill rank.
+- **Materials:** monster components provide specialized traits; Magisteel is refined, durable, heat-resistant, and magic-conductive; Mithril combines Magisteel with silver and is useful against undead; Orichalcum combines it with gold; Adamantite is a living bio-magisteel that can bond to a user; Dragotite is Adamantite altered by a True Dragon's aura; Alienium comes from Insectar exoskeletons; Hihi'irokane and Starheart are exceptional materials associated with dense magicule exposure or unusual properties.
+
+Examples cited by the equipment index include Moonlight (Hinata's rapier), True Gorikimaru, and the White Tiger-Azure Dragon Halberd among Legend-grade arms; Caliburn, Gleipnir, Meat Crusher, and Scale Shield among God-grade gear. Treat these as named examples, not a complete inventory of every weapon in 23 volumes. Equipment can be reforged, enchanted, sealed, or evolve, so an item's grade and abilities may change across the story.
 
 ### Power ranking and matchup cautions
 
@@ -529,7 +672,11 @@ The cover art is useful for character design and palette. For architecture, ever
 
 These community wiki pages are useful as an index because they cite specific light novel volumes or chapters. Confirm high-stakes details in the cited book.
 
-- [Skill](https://tensura.fandom.com/wiki/Skill), [Magic](https://tensura.fandom.com/wiki/Magic), [Magicule](https://tensura.fandom.com/wiki/Magicule), [Soul](https://tensura.fandom.com/wiki/Soul), and [Rank](https://tensura.fandom.com/wiki/Rank) - mechanics and terminology.
+- [Skill](https://tensura.fandom.com/wiki/Skill), [Common Skill](https://tensura.fandom.com/wiki/Common_Skill), [Extra Skill](https://tensura.fandom.com/wiki/Extra_Skill), [Unique Skill](https://tensura.fandom.com/wiki/Unique_Skill), [Ultimate Skill](https://tensura.fandom.com/wiki/Ultimate_Skill), [Ultimate Skill type pairs](https://tensura.fandom.com/wiki/Skill/Type), and [Resist Skill](https://tensura.fandom.com/wiki/Resist_Skill) - skill acquisition, class distinctions, evolution, named families, effect examples, and resistance/nullification inventory.
+- [Magic](https://tensura.fandom.com/wiki/Magic) and [Art](https://tensura.fandom.com/wiki/Art) - magic branches, combat Arts, and the distinction between an ability, spell, and trained technique.
+- [Equipment](https://tensura.fandom.com/wiki/Equipment), [Genesis Grade](https://tensura.fandom.com/wiki/Genesis_Grade), [Legend Grade](https://tensura.fandom.com/wiki/Legend_Grade), and [God Grade](https://tensura.fandom.com/wiki/God_Grade) - equipment grades, types, materials, cores, and named examples.
+- [Central World](https://tensura.fandom.com/wiki/Central_World), [Magic Continent](https://tensura.fandom.com/wiki/Magic_Continent), and [Central World map index](https://tensura.fandom.com/wiki/Map:Central_World) - basis for the original regional orientation map in `references/images/`; its coastline shapes and distances are explicitly illustrative.
+- [Magicule](https://tensura.fandom.com/wiki/Magicule), [Soul](https://tensura.fandom.com/wiki/Soul), and [Rank](https://tensura.fandom.com/wiki/Rank) - energy, existence, and threat terminology.
 - [Species](https://tensura.fandom.com/wiki/Species) and [Monster](https://tensura.fandom.com/wiki/Monster) - broad species taxonomy, life-form classes, species components, and separate light-novel and game category lists. The Known species section and both game lists were checked against the inventory in this document. Evolution cross-checks include [Human](https://tensura.fandom.com/wiki/Human), [Goblin](https://tensura.fandom.com/wiki/Goblin), [Hobgoblin](https://tensura.fandom.com/wiki/Hobgoblin), [Goblina](https://tensura.fandom.com/wiki/Goblina), [Ogre](https://tensura.fandom.com/wiki/Ogre), [Kijin](https://tensura.fandom.com/wiki/Kijin), [Oni](https://tensura.fandom.com/wiki/Oni), [Wicked oni](https://tensura.fandom.com/wiki/Wicked_oni), [Orc](https://tensura.fandom.com/wiki/Orc), [High orc](https://tensura.fandom.com/wiki/High_orc), [Orc Lord](https://tensura.fandom.com/wiki/Orc_Lord), [Orc Disaster](https://tensura.fandom.com/wiki/Orc_Disaster), [Lizardman](https://tensura.fandom.com/wiki/Lizardman), [Dragonewt](https://tensura.fandom.com/wiki/Dragonewt), [True dragonewt](https://tensura.fandom.com/wiki/True_dragonewt), [Direwolf](https://tensura.fandom.com/wiki/Direwolf), [Tempest wolf](https://tensura.fandom.com/wiki/Tempest_wolf), [Star wolf](https://tensura.fandom.com/wiki/Star_wolf), [Tempest star wolf](https://tensura.fandom.com/wiki/Tempest_star_wolf), [Soul wolf](https://tensura.fandom.com/wiki/Soul_wolf), [Divine wolf](https://tensura.fandom.com/wiki/Divine_wolf), [Slime](https://tensura.fandom.com/wiki/Slime), [Demon slime](https://tensura.fandom.com/wiki/Demon_slime), [Daemon](https://tensura.fandom.com/wiki/Daemon), [Archdaemon](https://tensura.fandom.com/wiki/Archdaemon), [Elemental](https://tensura.fandom.com/wiki/Elemental), [Angel](https://tensura.fandom.com/wiki/Angel), [Insect](https://tensura.fandom.com/wiki/Insect), [Insectar](https://tensura.fandom.com/wiki/Insectar), and [Vampire](https://tensura.fandom.com/wiki/Vampire) - named forms and specific evolution or rank notes. These are secondary sources and their page scopes include non-novel material.
 - [Otherworlder](https://tensura.fandom.com/wiki/Otherworlder), [Demon Lord](https://tensura.fandom.com/wiki/Demon_lord), [Hero](https://tensura.fandom.com/wiki/Hero), and [True Dragon](https://tensura.fandom.com/wiki/True_Dragon) - arrival routes, status, and race summaries.
 - [Rimuru Tempest](https://tensura.fandom.com/wiki/Rimuru_Tempest), [Chronoa](https://tensura.fandom.com/wiki/Chronoa), [Chronoa chronology](https://tensura.fandom.com/wiki/Chronoa/Chronology), and [Time Traveler](https://tensura.fandom.com/wiki/Time_Traveler) - character progression and volume 11 time-loop references.
