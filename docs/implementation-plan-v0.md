@@ -12,7 +12,7 @@ This is a vertical slice. It should establish systems that can grow into the lar
 
 ```text
 React + TypeScript application shell
-├── HTML/CSS interface: resource bar, navigation, inspectors, cards, skill bar
+├── HTML/CSS interface: resource bar, navigation, context cards, skill bar
 ├── React Three Fiber world canvas
 │   ├── Three.js terrain and settlement models
 │   ├── bounded pan/zoom camera controls
@@ -26,7 +26,7 @@ React + TypeScript application shell
 │   ├── skills and progression
 │   └── event/card resolution
 ├── Zustand UI state
-│   └── selected object, active panels, queued cards, camera targets
+│   └── selected object, context card, queued decisions, camera targets
 └── Dexie / IndexedDB saves
     └── versioned game slots and last simulated timestamp
 ```
@@ -38,7 +38,7 @@ Keep simulation rules out of render components. The same world state should rend
 ### 1. App shell and style foundation
 
 - Set up Vite, React, TypeScript, and the chosen design tokens from `art-direction-v0.md`.
-- Create the top resource/time strip, left navigation, right inspector, bottom skill/event rail, and empty map canvas.
+- Create the top resource/time strip, left navigation, right context-card panel, bottom skill/event rail, and empty map canvas.
 - Establish one responsive desktop layout and a narrower tablet layout.
 - Add keyboard focus and accessible controls before attaching map interactions.
 
@@ -50,9 +50,10 @@ Keep simulation rules out of render components. The same world state should rend
 - Add five seed presets. Keep major domain positions stable and vary only allowed terrain, resource, and nature details.
 - Render low-poly terrain, simple water, forest clusters, and a small set of settlement/faction markers.
 - Add bounded camera pan/zoom, click picking, selection rings, and the right-side inspector.
+- Use the same context-card shell for map places, NPCs, buildings, and other selectable objects; show a type-specific summary and only the actions that apply.
 - Add discovered, unknown, and selected destination states.
 
-**Acceptance:** clicking a discovered location opens correct details; an unknown region stays desaturated and exposes no hidden name or faction; pan and zoom do not lose selection; all five seeds preserve the same domain anchors.
+**Acceptance:** clicking a discovered location opens correct details; an unknown region stays desaturated and exposes no hidden name or faction; pan and zoom do not lose selection; all five seeds preserve the same domain anchors; context cards can be opened and closed without moving the camera unexpectedly.
 
 ### 3. Discovery, routes, and travel
 
@@ -68,9 +69,12 @@ Keep simulation rules out of render components. The same world state should rend
 - Add a close settlement diorama that shares the world map's assets and visual rules.
 - Implement a small build set, placement preview, cost check, a basic job assignment, food/material production, and settlement status.
 - Add an initial set of native and reincarnated NPCs with simple trust and task data.
+- Clicking or interacting with an NPC opens an NPC card with their portrait, name, race, role/job, faction if known, relationship/trust, and a short known-about-them summary. Add conversation and relevant action buttons; reveal personal details through play rather than showing hidden information immediately.
+- Clicking a building opens a building card with its name/type, level, condition, workers/occupants, production or capacity, and relevant actions such as assign a worker, upgrade, repair, or inspect output.
+- Keep the card layout consistent across NPCs, buildings, settlements, and map places while letting each type show different fields. Use keyboard focus, a clear close/back action, and avoid blocking the whole map for routine inspection.
 - Add concise event cards for construction, resource issues, and one low-risk merchant interaction.
 
-**Acceptance:** a player can choose a site, place buildings, assign a job, and understand why production changes; ordinary tasks do not create a constant stream of cards.
+**Acceptance:** a player can choose a site, place buildings, assign a job, and understand why production changes; selecting an NPC or building opens a useful card with accurate, state-backed details and relevant actions; hidden NPC information stays hidden until discovered; ordinary tasks do not create a constant stream of decision popups.
 
 ### 5. Reincarnation, skills, and personal combat
 
@@ -113,11 +117,13 @@ Repeat this loop on the deployed preview after major UI, save, or simulation cha
 1. Start a new slot with each seed and verify the same major map landmarks remain in place.
 2. Pan, zoom, select known settlements, inspect faction details, and set/clear a waypoint.
 3. Select an unknown area, confirm its details stay hidden, scout it, and confirm the reveal occurs after travel.
-4. Found a settlement, place and remove buildings, assign a job, and watch production through pause/resume.
-5. Save, reload, and verify the selected seed, discovery state, settlement, skills, and event queue.
-6. Test offline catch-up with controlled elapsed-time cases, including an emergency that stops catch-up and a second reload that must not replay the same interval.
-7. Test a battle card with a timer, disabled timer, and doctrine fallback.
-8. Repeat with keyboard-only navigation, reduced motion, and a smaller viewport.
+4. Select/interact with NPCs; verify identity, role, known faction, trust, conversation actions, and knowledge-gated details in their cards.
+5. Select buildings; verify type, workers, condition, production, upgrades, and action buttons match the current settlement state.
+6. Found a settlement, place and remove buildings, assign a job, and watch production through pause/resume.
+7. Save, reload, and verify the selected seed, discovery state, settlement, skills, context card state, and event queue.
+8. Test offline catch-up with controlled elapsed-time cases, including an emergency that stops catch-up and a second reload that must not replay the same interval.
+9. Test a battle card with a timer, disabled timer, and doctrine fallback.
+10. Repeat with keyboard-only navigation, reduced motion, and a smaller viewport.
 
 Use the game's deterministic simulation hooks for repeatable time and state checks, then manually play the deployed browser build to catch interaction issues that state checks miss. Record each issue with the journey, expected result, observed result, and browser viewport before fixing it.
 
