@@ -13,6 +13,7 @@ import {
   Home,
   Map,
   MapPin,
+  Mountain,
   Pause,
   Play,
   RefreshCw,
@@ -46,6 +47,14 @@ const SKILLS = [
   { id: "spark-bolt", name: "Spark Bolt", key: "E", color: "#9d86dc", description: "A small, focused burst of magic." },
 ];
 
+const THOUGHT_CARD_ART = [
+  { icon: Shield, type: "VOW", caption: "Keep someone safe", tone: "protect" },
+  { icon: BookOpen, type: "INSIGHT", caption: "Learn what waits ahead", tone: "understand" },
+  { icon: Mountain, type: "TRIAL", caption: "Outlast the hard days", tone: "endure" },
+  { icon: Users, type: "KINSHIP", caption: "Find a place to belong", tone: "belong" },
+  { icon: Hammer, type: "LEGACY", caption: "Make something that lasts", tone: "build" },
+];
+
 function resourceIcon(key: string) {
   const className = "resource-glyph";
   if (key === "food") return <Trees className={className} />;
@@ -77,7 +86,7 @@ function SeedPicker({ onChoose, onClose, replacing }: { onChoose: (id: SeedId) =
         <p className="modal-lede">The great lands stay where they are. Each seed changes the local forests, resources, and small details waiting to be found.</p>
         <div className="seed-grid">
           {SEEDS.map((seed, index) => (
-            <button key={seed.id} className={`seed-card ${pending === seed.id ? "seed-card-selected" : ""}`} onClick={() => setPending(seed.id)}>
+            <button key={seed.id} className={`seed-card ${pending === seed.id ? "seed-card-selected" : ""}`} aria-pressed={pending === seed.id} onClick={() => setPending(seed.id)}>
               <span className={`seed-art seed-art-${index + 1}`}><span /><i /><b /></span>
               <span className="seed-number">SEED {seed.number} · {seed.focus}</span>
               <strong>{seed.name}</strong>
@@ -108,20 +117,26 @@ function RebirthFlow({ seedId, replacing, onFinish, onCancel }: { seedId: SeedId
       <div className="rebirth-modal">
         <button className="icon-button modal-close" aria-label="Return to seed choice" onClick={onCancel}><X size={18} /></button>
         <div className="eyebrow"><Sparkles size={14} /> BETWEEN WORLDS</div>
-        <h1 id="rebirth-title">The last thoughts linger</h1>
+        <h1 id="rebirth-title">Choose the world's first breath</h1>
         <p className="modal-lede">Choose three words to hold onto. They gently tilt a hidden race and starting-profile roll; they do not let you pick a race or skill. No quick tapping is required.</p>
         <div className="thought-grid">
           {REBIRTH_INTENTS.map((intent, index) => {
             const selected = thoughts.includes(intent.id);
-            return <button key={intent.id} className={`thought-card ${selected ? "thought-card-selected" : ""} thought-card-${index + 1}`} aria-pressed={selected} onClick={() => toggleThought(intent.id)}>
-              <span className="thought-index">MEMORY {String(index + 1).padStart(2, "0")}</span>
-              <strong>{intent.thought}</strong>
-              <small>{selected ? "Held close" : "Tap to hold"}</small>
+            const cardArt = THOUGHT_CARD_ART[index];
+            const ThoughtIcon = cardArt.icon;
+            const locked = thoughts.length === 3 && !selected;
+            return <button key={intent.id} className={`thought-card thought-card-${cardArt.tone} ${selected ? "thought-card-selected" : ""} ${locked ? "thought-card-locked" : ""}`} aria-pressed={selected} aria-label={`${intent.label}: ${intent.thought}${selected ? ", selected" : locked ? ", selection limit reached" : ""}`} disabled={locked} onClick={() => toggleThought(intent.id)}>
+              <span className="thought-art" aria-hidden="true">
+                <span className="thought-index">{cardArt.type}</span>
+                <ThoughtIcon className="thought-symbol" strokeWidth={1.4} />
+                {selected && <span className="thought-check"><Check size={17} /></span>}
+              </span>
+              <span className="thought-copy"><strong>{intent.label}</strong><small>{cardArt.caption}</small><em>{intent.thought}</em></span>
             </button>;
           })}
         </div>
         <div className="rebirth-actions">
-          <span className="thought-count">{thoughts.length} / 3 memories chosen</span>
+          <span className="thought-count"><span className="thought-count-number">{thoughts.length}</span> / 3 thoughts held</span>
           {!revealed ? <button className="primary-button" disabled={thoughts.length !== 3} onClick={() => setRevealed(true)}>Listen to the Voice <ChevronRight size={17} /></button> : <button className="primary-button" onClick={() => onFinish(thoughts)}>Wake in {result.race} form <ChevronRight size={17} /></button>}
         </div>
         {revealed && <div className="rebirth-result" aria-live="polite">
@@ -422,18 +437,28 @@ function NewWorldModal({ onClose, onStart }: { onClose: () => void; onStart: (se
 function StartScreen({ onChooseWorld, onOpenSaves, hasSaves, error }: { onChooseWorld: () => void; onOpenSaves: () => void; hasSaves: boolean; error: string | null }) {
   return (
     <main className="start-screen">
-      <div className="start-mark"><span className="mark-glyph">✦</span><span>TEMPEST</span><small>A COLONY CHRONICLE</small></div>
-      <div className="start-content">
-        <span className="eyebrow"><span className="eyebrow-rule" /> THE WORLD HAS NOTICED YOU</span>
-        <h1>One life ends.<br /><i>A world begins.</i></h1>
-        <p>Build a place worth returning to.</p>
-        <div className="start-meta"><span>01 · REINCARNATION</span><span>02 · EXPLORATION</span><span>03 · TEMPEST</span></div>
-        <button className="primary-button start-button" onClick={onChooseWorld}>Choose your world <ChevronRight size={17} /></button>
-        {hasSaves && <button className="start-save-button" onClick={onOpenSaves}><Save size={14} /> Open a saved world</button>}
-        {error && <p className="error-message">{error}</p>}
+      <div className="start-art" aria-hidden="true" />
+      <div className="start-mark"><span className="mark-glyph">✦</span><span className="start-brand-name">TEMPEST<small>COLONY CHRONICLE</small></span></div>
+      <div className="start-layout">
+        <section className="start-content">
+          <span className="eyebrow"><span className="eyebrow-rule" /> THE VOICE IS LISTENING</span>
+          <h1>One life ends.<br /><i>A world begins.</i></h1>
+          <p className="start-quote">“The last thought fades.<br />The Voice remembers.”</p>
+          <div className="start-meta"><span>REINCARNATION</span><i /> <span>EXPLORATION</span><i /> <span>TEMPEST</span></div>
+        </section>
+        <nav className="start-menu" aria-label="Chronicle menu">
+          <div className="start-menu-heading"><span>YOUR NEXT CHAPTER</span><h2>Enter the world</h2><p>Choose a seed, leave your last thoughts with the Voice, and begin again.</p></div>
+          <button className="start-menu-option start-menu-option-active" onClick={onChooseWorld}>
+            <ChevronRight size={17} />
+            <span><strong>Begin reincarnation</strong><small>Start a new chronicle</small></span>
+            <span className="menu-key">ENTER</span>
+          </button>
+          {hasSaves && <button className="start-menu-option" onClick={onOpenSaves}><Save size={17} /><span><strong>Open saved worlds</strong><small>Continue a local chronicle</small></span><ChevronRight className="menu-arrow" size={16} /></button>}
+          <div className="start-menu-note"><span className="live-dot" /> WORLD STATE SAVES LOCALLY</div>
+          {error && <p className="error-message">{error}</p>}
+        </nav>
       </div>
-      <div className="start-art" aria-hidden="true"><div className="sun-disc" /><div className="art-island art-island-back" /><div className="art-mountain art-mountain-one" /><div className="art-mountain art-mountain-two" /><div className="art-island art-island-front" /><div className="art-city"><span /><i /><b /></div><div className="art-tree art-tree-one" /><div className="art-tree art-tree-two" /><div className="art-tree art-tree-three" /><div className="art-water" /></div>
-      <div className="start-footer"><span>THE VOICE OF THE WORLD · LISTENING</span><span>LOCAL SAVE · SINGLE PLAYER</span></div>
+      <div className="start-footer"><span>THE VOICE OF THE WORLD · LISTENING</span><span>SINGLE-PLAYER CHRONICLE</span></div>
     </main>
   );
 }
