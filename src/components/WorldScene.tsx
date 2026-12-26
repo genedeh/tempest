@@ -1,5 +1,5 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Component, memo, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import * as THREE from "three";
 import { MapControls as ThreeMapControls } from "three/examples/jsm/controls/MapControls.js";
 import type { ColonyBuilding, ColonyNpc, EntityRef, ViewMode } from "../domain/game";
@@ -268,7 +268,7 @@ function SettlementScene({ props }: { props: WorldSceneProps }) {
 }
 
 function CameraController({ viewMode }: { viewMode: ViewMode }) {
-  const { camera, gl } = useThree();
+  const { camera, gl, invalidate } = useThree();
   const controls = useRef<ThreeMapControls | null>(null);
 
   useEffect(() => {
@@ -282,27 +282,31 @@ function CameraController({ viewMode }: { viewMode: ViewMode }) {
     mapControls.minZoom = viewMode === "world" ? 14 : 30;
     mapControls.maxZoom = viewMode === "world" ? 42 : 68;
     mapControls.target.set(0, 0, 0);
+    const onChange = () => invalidate();
+    mapControls.addEventListener("change", onChange);
     mapControls.update();
     controls.current = mapControls;
     return () => {
+      mapControls.removeEventListener("change", onChange);
       mapControls.dispose();
       controls.current = null;
     };
-  }, [camera, gl, viewMode]);
+  }, [camera, gl, invalidate, viewMode]);
 
   useFrame(() => controls.current?.update());
   return null;
 }
 
-export function WorldScene(props: WorldSceneProps) {
+function WorldSceneView(props: WorldSceneProps) {
   const [webglAvailable] = useState(() => canCreateWebGLContext());
   return (
     <div className="world-canvas" aria-label={props.viewMode === "world" ? "Interactive world map" : "Interactive Tempest settlement"}>
       {webglAvailable ? <WorldSceneBoundary key={props.viewMode} fallback={<FallbackScene props={props} />}>
           <Canvas
+            frameloop="demand"
             orthographic
             camera={{ position: [0, 17, 14], zoom: props.viewMode === "world" ? 26 : 56, near: 0.1, far: 100 }}
-            dpr={[1, 1.6]}
+            dpr={[1, 1.25]}
             gl={{ antialias: true, alpha: false, powerPreference: "high-performance" }}
             onCreated={({ gl }) => { gl.setClearColor("#63bdc2"); }}
           >
@@ -318,6 +322,8 @@ export function WorldScene(props: WorldSceneProps) {
     </div>
   );
 }
+
+export const WorldScene = memo(WorldSceneView);
 
 function canCreateWebGLContext() {
   try {

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useState, type CSSProperties } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import {
   ArrowUp,
   BookOpen,
@@ -643,6 +643,12 @@ function App() {
     setShowEncounter(false);
   };
 
+  const handleMapSelect = useCallback((selection: EntityRef | null) => {
+    select(selection);
+    setBuildMode(false);
+    setShowSkills(false);
+  }, [select]);
+
   if (loading) return <LoadingScreen />;
   if (!state) return <>
     <StartScreen onChooseWorld={() => setSeedPickerOpen(true)} onOpenSaves={() => setShowSaveManager(true)} hasSaves={slotRecords.some(Boolean)} error={saveError} />
@@ -722,7 +728,7 @@ function App() {
               waypointId={state.waypointId}
               buildings={state.buildings}
               npcs={state.npcs}
-              onSelect={(selection: EntityRef | null) => { select(selection); setBuildMode(false); setShowSkills(false); }}
+              onSelect={handleMapSelect}
             />
           </Suspense>
           <div className="map-bottom-left"><span className="compass-rose">N</span><div className="mini-scale"><span /><small>REGIONAL VIEW</small></div></div>
