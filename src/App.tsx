@@ -1,9 +1,11 @@
 import { lazy, Suspense, useEffect, useMemo, useState, type CSSProperties } from "react";
 import {
+  ArrowUp,
   BookOpen,
   Building2,
   Check,
   ChevronRight,
+  Clock3,
   CircleHelp,
   Compass,
   Hammer,
@@ -17,13 +19,17 @@ import {
   Save,
   Shield,
   Sparkles,
+  Swords,
   Trees,
   Users,
   X,
 } from "lucide-react";
-import { BUILDING_TEMPLATES, GAME_DAY_MS, type ColonyBuilding, type ColonyNpc, type EntityRef, type GameState } from "./domain/game";
+import { BUILDING_TEMPLATES, buildingOutput, colonyProductionPerDay, GAME_DAY_MS, MAX_BUILDING_LEVEL, type BattleDoctrine, type BattleOrderId, type BattleTimerSeconds, type ColonyBuilding, type ColonyNpc, type EntityRef, type GameState } from "./domain/game";
 import { SEEDS, WORLD_PLACES, locationById, type SeedId } from "./domain/world";
 import { useGameStore } from "./store/gameStore";
+import { REBIRTH_INTENTS, rollReincarnation, type RebirthIntentId } from "./domain/rebirth";
+import { SAVE_SLOT_IDS, type SaveSlotId } from "./storage/database";
+import { decodeSaveFile, encodeSaveFile } from "./storage/saveFile";
 import "./App.css";
 
 const WorldScene = lazy(() => import("./components/WorldScene").then((module) => ({ default: module.WorldScene })));
@@ -89,6 +95,45 @@ function SeedPicker({ onChoose, onClose, replacing }: { onChoose: (id: SeedId) =
   );
 }
 
+function RebirthFlow({ seedId, replacing, onFinish, onCancel }: { seedId: SeedId; replacing: boolean; onFinish: (thoughts: RebirthIntentId[]) => void; onCancel: () => void }) {
+  const [thoughts, setThoughts] = useState<RebirthIntentId[]>([]);
+  const [revealed, setRevealed] = useState(false);
+  const result = useMemo(() => rollReincarnation(seedId, thoughts), [seedId, thoughts]);
+  const toggleThought = (id: RebirthIntentId) => {
+    setRevealed(false);
+    setThoughts((current) => current.includes(id) ? current.filter((thought) => thought !== id) : current.length < 3 ? [...current, id] : current);
+  };
+  return (
+    <div className="modal-backdrop rebirth-backdrop" role="dialog" aria-modal="true" aria-labelledby="rebirth-title">
+      <div className="rebirth-modal">
+        <button className="icon-button modal-close" aria-label="Return to seed choice" onClick={onCancel}><X size={18} /></button>
+        <div className="eyebrow"><Sparkles size={14} /> BETWEEN WORLDS</div>
+        <h1 id="rebirth-title">The last thoughts linger</h1>
+        <p className="modal-lede">Choose three words to hold onto. They gently tilt a hidden race and starting-profile roll; they do not let you pick a race or skill. No quick tapping is required.</p>
+        <div className="thought-grid">
+          {REBIRTH_INTENTS.map((intent, index) => {
+            const selected = thoughts.includes(intent.id);
+            return <button key={intent.id} className={`thought-card ${selected ? "thought-card-selected" : ""} thought-card-${index + 1}`} aria-pressed={selected} onClick={() => toggleThought(intent.id)}>
+              <span className="thought-index">MEMORY {String(index + 1).padStart(2, "0")}</span>
+              <strong>{intent.thought}</strong>
+              <small>{selected ? "Held close" : "Tap to hold"}</small>
+            </button>;
+          })}
+        </div>
+        <div className="rebirth-actions">
+          <span className="thought-count">{thoughts.length} / 3 memories chosen</span>
+          {!revealed ? <button className="primary-button" disabled={thoughts.length !== 3} onClick={() => setRevealed(true)}>Listen to the Voice <ChevronRight size={17} /></button> : <button className="primary-button" onClick={() => onFinish(thoughts)}>Wake in {result.race} form <ChevronRight size={17} /></button>}
+        </div>
+        {revealed && <div className="rebirth-result" aria-live="polite">
+          <div><span>THE VOICE ANSWERS</span><strong>{result.race} · {result.role}</strong><small>Race passive: {result.passive}</small></div>
+          <p>Your first skills are rolled from your new profile. {result.uniqueSkills.length ? `A rare unique skill stirs: ${result.uniqueSkills.join(", ")}.` : "No unique skill manifested at birth; skill growth remains open."}</p>
+        </div>}
+        {replacing && <p className="replace-note">Awakening replaces the current world in this browser save.</p>}
+      </div>
+    </div>
+  );
+}
+
 function PlaceCard({ state, placeId }: { state: GameState; placeId: string }) {
   const place = locationById(placeId);
   const travel = useGameStore((store) => store.travel);
@@ -149,21 +194,28 @@ function NpcCard({ state, npc }: { state: GameState; npc: ColonyNpc }) {
 
 function BuildingCard({ building }: { building: ColonyBuilding }) {
   const repair = useGameStore((store) => store.repair);
+  const upgrade = useGameStore((store) => store.upgrade);
   const assignWorker = useGameStore((store) => store.assignWorker);
   const state = useGameStore((store) => store.state);
   if (!state) return null;
+  const output = buildingOutput(building);
+  const timberCost = 18 * building.level;
+  const stoneCost = 8 * building.level;
+  const canUpgrade = building.level < MAX_BUILDING_LEVEL && state.resources.timber >= timberCost && state.resources.stone >= stoneCost;
   return (
     <div className="context-card-content">
       <div className="building-card-icon"><Building2 size={23} /></div>
       <div className="card-kicker">SETTLEMENT BUILDING · LEVEL {building.level}</div>
       <h2>{building.name}</h2>
-      <p className="context-copy">{building.type} structure. {building.output}.</p>
+      <p className="context-copy">{building.type} structure. {output}.</p>
       <div className="condition-row"><span>Condition</span><strong>{building.condition}%</strong></div>
       <div className="condition-track"><span style={{ width: `${building.condition}%` }} /></div>
-      <div className="building-metrics"><div><small>WORKERS</small><strong>{building.workers}<em> / {building.capacity}</em></strong></div><div><small>OUTPUT</small><strong className="output-value">{building.output.split(" /")[0]}</strong></div></div>
+      <div className="building-metrics"><div><small>WORKERS</small><strong>{building.workers}<em> / {building.capacity}</em></strong></div><div><small>OUTPUT</small><strong className="output-value">{output.replace(" / day", "")}</strong></div></div>
       <div className="card-actions-stack">
         {building.workers < building.capacity && <button className="secondary-button full-button" onClick={() => assignWorker(building.id)}><Users size={15} /> Assign one worker</button>}
         {building.condition < 100 && <button className="secondary-button full-button" disabled={state.resources.timber < 4} onClick={() => repair(building.id)}><Hammer size={15} /> Repair · 4 timber</button>}
+        {building.level < MAX_BUILDING_LEVEL && <button className="secondary-button full-button" disabled={!canUpgrade} onClick={() => upgrade(building.id)}><ArrowUp size={15} /> Upgrade to level {building.level + 1} · {timberCost} timber · {stoneCost} stone</button>}
+        {building.level >= MAX_BUILDING_LEVEL && <div className="ready-note"><Check size={14} /> Maximum prototype level reached</div>}
         {building.condition >= 100 && building.workers >= building.capacity && <div className="ready-note"><Check size={14} /> Running at full capacity</div>}
       </div>
     </div>
@@ -190,6 +242,148 @@ function BuildCard() {
       <div className="card-facts build-note"><span>Local storage</span><strong>Materials stay in Tempest</strong></div>
     </div>
   );
+}
+
+function EncounterPanel({ state, onClose }: { state: GameState; onClose: () => void }) {
+  const fightSkill = useGameStore((store) => store.fightSkill);
+  const beginEncounter = useGameStore((store) => store.beginEncounter);
+  const clearEncounter = useGameStore((store) => store.clearEncounter);
+  const withdrawEncounter = useGameStore((store) => store.withdrawEncounter);
+  const encounter = state.encounter;
+  if (!encounter) return null;
+  const leaveEncounter = () => {
+    if (encounter.result === "active") withdrawEncounter();
+    else clearEncounter();
+    onClose();
+  };
+  const skills = [
+    { id: "forest-sense", name: "Forest Sense", damage: 14, tone: "green" },
+    { id: "spark-bolt", name: "Spark Bolt", damage: 24, tone: "violet" },
+    ...(state.player.uniqueSkills.includes("Unusual Adaptation") ? [{ id: "unusual-adaptation", name: "Unusual Adaptation", damage: 20, tone: "violet" }] : []),
+  ];
+  return <div className="modal-backdrop encounter-backdrop" role="dialog" aria-modal="true" aria-labelledby="encounter-title">
+    <section className="encounter-modal">
+      <button className="icon-button modal-close" aria-label={encounter.result === "active" ? "Withdraw from encounter" : "Close encounter"} onClick={leaveEncounter}><X size={18} /></button>
+      <div className="eyebrow"><Swords size={14} /> PERSONAL ENCOUNTER · ROUND {encounter.rounds + 1}</div>
+      <h1 id="encounter-title">{encounter.result === "active" ? encounter.enemyName : encounter.result === "victory" ? "The trail is clear" : "You wake at Tempest"}</h1>
+      <p className="modal-lede">Your troops are away on their own doctrine. This is a personal encounter: skills, cooldowns, stamina, and the creature's counterattack all matter.</p>
+      <div className="encounter-bars">
+        <div className="encounter-unit"><span>YOU · {state.player.race}</span><strong>{state.player.health} / {state.player.maxHealth} HP</strong><div className="encounter-track"><i className="health-player" style={{ width: `${Math.max(0, state.player.health / state.player.maxHealth * 100)}%` }} /></div></div>
+        <div className="encounter-unit"><span>{encounter.enemyKind.toUpperCase()}</span><strong>{encounter.health} / {encounter.maxHealth} HP</strong><div className="encounter-track"><i className="health-enemy" style={{ width: `${Math.max(0, encounter.health / encounter.maxHealth * 100)}%` }} /></div></div>
+      </div>
+      {encounter.result === "active" ? <div className="encounter-skills">
+        {skills.map((skill) => {
+          const cooldown = state.skillCooldowns[skill.id] ?? 0;
+          return <button key={skill.id} className={`encounter-skill encounter-skill-${skill.tone}`} disabled={cooldown > 0 || state.stamina < 15} onClick={() => fightSkill(skill.id)}>
+            <span><Sparkles size={17} /></span><strong>{skill.name}</strong><small>{cooldown > 0 ? `${Math.ceil(cooldown)}s cooldown` : `~${skill.damage} base damage · 15 stamina`}</small>
+          </button>;
+        })}
+      </div> : <div className="encounter-outcome" aria-live="polite">{encounter.result === "victory" ? "You earned 28 experience, 8 coin, and 3 magicules. Skill mastery rose." : state.lastEvent}</div>}
+      <div className="encounter-log" aria-live="polite">{encounter.log.slice(-4).map((line, index) => <p key={`${index}-${line}`}>{line}</p>)}</div>
+      <div className="encounter-footer">
+        <span>{state.player.memoryFragments} memory fragment{state.player.memoryFragments === 1 ? "" : "s"} · {state.player.deaths} return{state.player.deaths === 1 ? "" : "s"}</span>
+        {encounter.result === "active" ? <button className="secondary-button" onClick={leaveEncounter}>Withdraw and regroup</button> : <button className="primary-button" onClick={() => { if (encounter.result === "defeat") beginEncounter(); else clearEncounter(); if (encounter.result === "victory") onClose(); }}> {encounter.result === "defeat" ? "Try again" : "Return to the colony"}</button>}
+      </div>
+    </section>
+  </div>;
+}
+
+function MerchantDecisionCard({ state }: { state: GameState }) {
+  const resolve = useGameStore((store) => store.resolveMerchantCard);
+  const card = state.pendingDecision;
+  if (!card) return null;
+  return <div className="modal-backdrop decision-backdrop" role="dialog" aria-modal="true" aria-labelledby="decision-title">
+    <section className="decision-modal">
+      <div className="eyebrow"><HeartHandshake size={14} /> WORLD VOICE · DAY {card.createdDay}</div>
+      <div className="decision-signal"><span className="decision-avatar">M</span><span><small>DECISION FROM</small><strong>{card.speaker}</strong></span></div>
+      <h1 id="decision-title">{card.title}</h1>
+      <p className="modal-lede">{card.body}</p>
+      {state.offlineReport && <OfflineReportSummary report={state.offlineReport} />}
+      <div className="decision-options">
+        <button className="decision-option" disabled={state.resources.money < 12} onClick={() => resolve("buy-supplies")}>
+          <span className="decision-option-mark">+</span><span><strong>Buy food and stone</strong><small>Pay 12 coin · gain 8 food and 4 stone</small></span><ChevronRight size={16} />
+        </button>
+        <button className="decision-option" disabled={state.resources.timber < 18} onClick={() => resolve("sell-timber")}>
+          <span className="decision-option-mark">↗</span><span><strong>Sell timber</strong><small>Send 18 timber · gain 20 coin</small></span><ChevronRight size={16} />
+        </button>
+        <button className="decision-option decision-decline" onClick={() => resolve("decline")}>
+          <span className="decision-option-mark">—</span><span><strong>Decline for now</strong><small>Keep your current stock and let the caravan leave</small></span><ChevronRight size={16} />
+        </button>
+      </div>
+      <div className="decision-paused"><Pause size={13} /> Time waits here. Later offline days resume after your choice.</div>
+    </section>
+  </div>;
+}
+
+function OfflineReportSummary({ report }: { report: NonNullable<GameState["offlineReport"]> }) {
+  return <div className="offline-report-summary">
+    <div><span>WORLD REPORT · {report.days} GAME DAYS</span><strong>While you were away</strong></div>
+    <p>+{report.foodGained} food · +{report.timberGained} timber · +{report.moneyGained} coin</p>
+    <small>{report.stoppedForDecision ? "Catch-up stopped at a decision. Later days wait for your answer." : "Production and daily income continued."}</small>
+  </div>;
+}
+
+function OfflineReportCard({ report }: { report: NonNullable<GameState["offlineReport"]> }) {
+  const clearOfflineReport = useGameStore((store) => store.clearOfflineReport);
+  return <div className="modal-backdrop offline-report-backdrop" role="dialog" aria-modal="true" aria-labelledby="offline-report-title">
+    <section className="offline-report-modal">
+      <button className="icon-button modal-close" aria-label="Close world report" onClick={clearOfflineReport}><X size={18} /></button>
+      <div className="eyebrow"><Clock3 size={14} /> WORLD REPORT · DAY {report.startDay} → {report.startDay + report.days}</div>
+      <h1 id="offline-report-title">The colony kept moving</h1>
+      <p className="modal-lede">{report.days} in-game day{report.days === 1 ? "" : "s"} passed since your last visit.</p>
+      <OfflineReportSummary report={report} />
+      <button className="primary-button campaign-start" onClick={clearOfflineReport}>Return to the world <ChevronRight size={16} /></button>
+    </section>
+  </div>;
+}
+
+function CampaignPanel({ state, onClose, onJoin }: { state: GameState; onClose: () => void; onJoin: () => void }) {
+  const startBattle = useGameStore((store) => store.startBattle);
+  const orderBattle = useGameStore((store) => store.orderBattle);
+  const clearBattle = useGameStore((store) => store.clearBattle);
+  const [doctrine, setDoctrine] = useState<BattleDoctrine>("Hold ground");
+  const [timerSeconds, setTimerSeconds] = useState<BattleTimerSeconds>(10);
+  const battle = state.battle;
+  const canClose = !battle || battle.status !== "active" || !battle.currentObjective;
+  const doctrines: Array<{ value: BattleDoctrine; detail: string }> = [
+    { value: "Hold ground", detail: "Keep the line steady. Favors resolve and defensive strength." },
+    { value: "Screen the road", detail: "Use scouts to watch the flanks and control routes." },
+    { value: "Protect supplies", detail: "Keep merchants and provisions behind the line." },
+  ];
+  const orders: Array<{ id: BattleOrderId; label: string; detail: string }> = [
+    { id: "hold", label: "Hold the causeway", detail: "Stability · resolve and strength" },
+    { id: "flank", label: "Send scouts through the trees", detail: "Pressure · focus and strength" },
+    { id: "escort", label: "Escort supply wagons", detail: "Logistics · empathy and resolve" },
+  ];
+  return <div className="modal-backdrop campaign-backdrop" role="dialog" aria-modal="true" aria-labelledby="campaign-title">
+    <section className="campaign-modal">
+      <button className="icon-button modal-close" aria-label={canClose ? "Close campaign panel" : "Choose an objective before leaving"} disabled={!canClose} onClick={onClose}><X size={18} /></button>
+      <div className="eyebrow"><Shield size={14} /> BORDER CAMPAIGN · JURA ROAD</div>
+      {!battle ? <>
+        <h1 id="campaign-title">Set the army's doctrine</h1>
+        <p className="modal-lede">Leaders move the troops automatically. You set the standing rule, then answer only the important objective cards.</p>
+        <div className="doctrine-list">{doctrines.map((item) => <button key={item.value} className={`doctrine-card ${doctrine === item.value ? "doctrine-selected" : ""}`} aria-pressed={doctrine === item.value} onClick={() => setDoctrine(item.value)}><strong>{item.value}</strong><small>{item.detail}</small></button>)}</div>
+        <div className="battle-timer-setting" role="group" aria-label="Objective card timer"><span>OBJECTIVE TIMER</span><div>
+          <button aria-pressed={timerSeconds === 10} className={timerSeconds === 10 ? "timer-selected" : ""} onClick={() => setTimerSeconds(10)}>10 seconds</button>
+          <button aria-pressed={timerSeconds === 30} className={timerSeconds === 30 ? "timer-selected" : ""} onClick={() => setTimerSeconds(30)}>30 seconds</button>
+          <button aria-pressed={timerSeconds === null} className={timerSeconds === null ? "timer-selected" : ""} onClick={() => setTimerSeconds(null)}>No timer</button>
+        </div></div>
+        <button className="primary-button campaign-start" onClick={() => startBattle(doctrine, timerSeconds)}>Begin the border skirmish <ChevronRight size={16} /></button>
+      </> : <>
+        <h1 id="campaign-title">{battle.status === "active" ? `Skirmish · round ${battle.round} of 3` : battle.status === "victory" ? "The column holds" : "The army regroups"}</h1>
+        <p className="modal-lede">Doctrine: <strong>{battle.doctrine}</strong>. Objective cards pause the colony clock. {battle.timerSeconds === null ? "This battle waits for your order." : "If the timer expires, doctrine and commander stats choose an order."}</p>
+        <div className="army-readout"><div><span>ALLIED STRENGTH</span><strong>{battle.alliedStrength}</strong></div><div><span>ENEMY PRESSURE</span><strong>{battle.enemyStrength}</strong></div><div><span>SUPPLIES</span><strong>{battle.supplies}</strong></div></div>
+        {battle.status === "active" && battle.currentObjective ? <>
+          <div className="objective-card"><div className="objective-heading"><span>{battle.currentObjective.remainingSeconds === null ? "OBJECTIVE CARD · NO TIMER" : `OBJECTIVE CARD · ${battle.currentObjective.remainingSeconds}s`}</span>{battle.currentObjective.remainingSeconds !== null && <span className="objective-countdown" aria-label={`${battle.currentObjective.remainingSeconds} seconds remaining`}><i style={{ width: `${(battle.currentObjective.remainingSeconds / battle.timerSeconds!) * 100}%` }} /></span>}</div><h2>{battle.currentObjective.title}</h2><p>{battle.currentObjective.body}</p>
+            <div className="objective-options">{orders.map((order) => <button key={order.id} onClick={() => orderBattle(order.id)}><strong>{order.label}</strong><small>{order.detail}</small></button>)}</div>
+          </div>
+          <button className="campaign-join" onClick={onJoin}><Swords size={15} /> Join the front personally · skill cooldowns apply</button>
+        </> : <div className={`campaign-result campaign-result-${battle.status}`} aria-live="polite">{battle.status === "victory" ? "You won the skirmish. The troops return with light losses and a small coin reward." : "The army pulled back to regroup. No territory changed while you were away."}</div>}
+        <div className="campaign-log">{battle.log.slice(-4).map((line, index) => <p key={`${index}-${line}`}>{line}</p>)}</div>
+        {battle.status !== "active" && <button className="primary-button campaign-start" onClick={() => { clearBattle(); onClose(); }}>Return to the colony</button>}
+      </>}
+    </section>
+  </div>;
 }
 
 function OverviewCard({ state }: { state: GameState }) {
@@ -225,7 +419,7 @@ function NewWorldModal({ onClose, onStart }: { onClose: () => void; onStart: (se
   return <SeedPicker onChoose={onStart} onClose={onClose} replacing />;
 }
 
-function StartScreen({ onChooseWorld, error }: { onChooseWorld: () => void; error: string | null }) {
+function StartScreen({ onChooseWorld, onOpenSaves, hasSaves, error }: { onChooseWorld: () => void; onOpenSaves: () => void; hasSaves: boolean; error: string | null }) {
   return (
     <main className="start-screen">
       <div className="start-mark"><span className="mark-glyph">✦</span><span>TEMPEST</span><small>A COLONY CHRONICLE</small></div>
@@ -235,6 +429,7 @@ function StartScreen({ onChooseWorld, error }: { onChooseWorld: () => void; erro
         <p>Build a place worth returning to.</p>
         <div className="start-meta"><span>01 · REINCARNATION</span><span>02 · EXPLORATION</span><span>03 · TEMPEST</span></div>
         <button className="primary-button start-button" onClick={onChooseWorld}>Choose your world <ChevronRight size={17} /></button>
+        {hasSaves && <button className="start-save-button" onClick={onOpenSaves}><Save size={14} /> Open a saved world</button>}
         {error && <p className="error-message">{error}</p>}
       </div>
       <div className="start-art" aria-hidden="true"><div className="sun-disc" /><div className="art-island art-island-back" /><div className="art-mountain art-mountain-one" /><div className="art-mountain art-mountain-two" /><div className="art-island art-island-front" /><div className="art-city"><span /><i /><b /></div><div className="art-tree art-tree-one" /><div className="art-tree art-tree-two" /><div className="art-tree art-tree-three" /><div className="art-water" /></div>
@@ -247,10 +442,82 @@ function LoadingScreen() {
   return <main className="loading-screen"><div className="loading-seal">✦</div><p>Reading the world state…</p></main>;
 }
 
+function SaveManager({ state, onClose }: { state: GameState | null; onClose: () => void }) {
+  const activeSlotId = useGameStore((store) => store.activeSlotId);
+  const slotRecords = useGameStore((store) => store.slotRecords);
+  const refreshSlots = useGameStore((store) => store.refreshSlots);
+  const saveToSlot = useGameStore((store) => store.saveToSlot);
+  const loadSlot = useGameStore((store) => store.loadSlot);
+  const importToSlot = useGameStore((store) => store.importToSlot);
+  const [selectedSlot, setSelectedSlot] = useState<SaveSlotId>(activeSlotId);
+  const [message, setMessage] = useState("");
+  const [working, setWorking] = useState(false);
+  useEffect(() => { void refreshSlots(); }, [refreshSlots]);
+  const selectedIndex = SAVE_SLOT_IDS.indexOf(selectedSlot);
+  const selectedRecord = slotRecords[selectedIndex];
+
+  const exportWorld = () => {
+    if (!state) return;
+    const blobUrl = URL.createObjectURL(new Blob([encodeSaveFile(state)], { type: "application/json" }));
+    const anchor = document.createElement("a");
+    anchor.href = blobUrl;
+    anchor.download = `tempest-${state.seedId}-day-${state.day}.json`;
+    anchor.click();
+    URL.revokeObjectURL(blobUrl);
+    setMessage("World exported as a local JSON file.");
+  };
+
+  const importWorld = async (file: File | undefined) => {
+    if (!file) return;
+    setWorking(true);
+    try {
+      const decoded = decodeSaveFile(await file.text());
+      await importToSlot(selectedSlot, decoded);
+      setMessage(`Imported into ${selectedSlot}.`);
+      await refreshSlots();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "That save could not be imported.");
+    } finally {
+      setWorking(false);
+    }
+  };
+
+  return <div className="modal-backdrop save-backdrop" role="dialog" aria-modal="true" aria-labelledby="save-title">
+    <section className="save-manager">
+      <button className="icon-button modal-close" aria-label="Close save manager" onClick={onClose}><X size={18} /></button>
+      <div className="eyebrow"><Save size={14} /> LOCAL WORLD ARCHIVE</div>
+      <h1 id="save-title">Save slots</h1>
+      <p className="modal-lede">Worlds stay in this browser. Export a JSON file to move or back up a save.</p>
+      <div className="save-slot-list">
+        {SAVE_SLOT_IDS.map((slotId, index) => {
+          const record = slotRecords[index];
+          return <button key={slotId} className={`save-slot-card ${selectedSlot === slotId ? "save-slot-selected" : ""}`} aria-pressed={selectedSlot === slotId} onClick={() => setSelectedSlot(slotId)}>
+            <span className="slot-number">SLOT {String(index + 1).padStart(2, "0")}</span>
+            <strong>{record ? `${record.state.player?.race ?? "Awakened"} · Day ${record.state.day}` : "Empty world"}</strong>
+            <small>{record ? `${SEEDS.find((seed) => seed.id === record.state.seedId)?.name ?? record.state.seedId} · ${new Date(record.updatedAt).toLocaleString()}` : "Ready for a new world or imported save"}</small>
+            {slotId === activeSlotId && <span className="slot-active">ACTIVE</span>}
+          </button>;
+        })}
+      </div>
+      <div className="save-actions">
+        <button className="primary-button" disabled={!state || working} onClick={() => void saveToSlot(selectedSlot)}>Save current world here</button>
+        <button className="secondary-button" disabled={!selectedRecord || working} onClick={() => { void loadSlot(selectedSlot); onClose(); }}>Load selected slot</button>
+        <button className="secondary-button" disabled={!state || working} onClick={exportWorld}>Export JSON</button>
+        <label className={`secondary-button save-import ${working ? "save-import-disabled" : ""}`}>
+          Import JSON
+          <input type="file" accept=".json,application/json" disabled={working} onChange={(event) => { void importWorld(event.currentTarget.files?.[0]); event.currentTarget.value = ""; }} />
+        </label>
+      </div>
+      {message && <p className="save-message" aria-live="polite">{message}</p>}
+    </section>
+  </div>;
+}
+
 function App() {
   const state = useGameStore((store) => store.state);
   const loading = useGameStore((store) => store.loading);
   const saveError = useGameStore((store) => store.saveError);
+  const slotRecords = useGameStore((store) => store.slotRecords);
   const load = useGameStore((store) => store.load);
   const start = useGameStore((store) => store.start);
   const advance = useGameStore((store) => store.advance);
@@ -259,13 +526,23 @@ function App() {
   const setView = useGameStore((store) => store.setView);
   const select = useGameStore((store) => store.select);
   const castSkill = useGameStore((store) => store.castSkill);
+  const beginEncounter = useGameStore((store) => store.beginEncounter);
+  const fightSkill = useGameStore((store) => store.fightSkill);
+  const tickBattle = useGameStore((store) => store.tickBattle);
   const [seedPickerOpen, setSeedPickerOpen] = useState(false);
+  const [showSaveManager, setShowSaveManager] = useState(false);
+  const [rebirthSeed, setRebirthSeed] = useState<SeedId | null>(null);
   const [buildMode, setBuildMode] = useState(false);
   const [showSkills, setShowSkills] = useState(false);
+  const [showEncounter, setShowEncounter] = useState(false);
+  const [showCampaign, setShowCampaign] = useState(false);
 
   useEffect(() => { void load(); }, [load]);
 
-  const isRunning = !!state && !state.paused;
+  const battleId = state?.battle?.id;
+  const battleStatus = state?.battle?.status;
+  const campaignNeedsOrder = state?.battle?.status === "active" && !!state.battle.currentObjective && state.encounter?.result !== "active";
+  const isRunning = !!state && !state.paused && !state.pendingDecision && !campaignNeedsOrder;
 
   useEffect(() => {
     if (!isRunning) return;
@@ -275,6 +552,12 @@ function App() {
     const autosave = window.setInterval(() => { void save(); }, 15000);
     return () => { window.clearInterval(timer); window.clearInterval(autosave); };
   }, [isRunning, state?.seedId, advance, save]);
+
+  useEffect(() => {
+    if (!battleId || battleStatus !== "active" || state?.paused || state?.encounter || showSaveManager) return;
+    const timer = window.setInterval(() => tickBattle(), 1000);
+    return () => window.clearInterval(timer);
+  }, [battleId, battleStatus, state?.paused, state?.encounter, showSaveManager, tickBattle]);
 
   useEffect(() => {
     let hiddenAt: number | null = null;
@@ -306,6 +589,11 @@ function App() {
       resources: state?.resources ?? null,
       buildings: state?.buildings.map((building) => ({ id: building.id, name: building.name, workers: building.workers, condition: building.condition })) ?? [],
       npcs: state?.npcs.map((npc) => ({ id: npc.id, trust: npc.trust })) ?? [],
+      player: state?.player ?? null,
+      encounter: state?.encounter ?? null,
+      pendingDecision: state?.pendingDecision ?? null,
+      offlineReport: state?.offlineReport ?? null,
+      battle: state?.battle ?? null,
     });
     window.advanceTime = (ms: number) => advance(ms, true);
     return () => { delete window.render_game_to_text; delete window.advanceTime; };
@@ -317,23 +605,37 @@ function App() {
     return place?.name ?? "Great Jura Forest";
   }, [state]);
 
-  const handleStartWorld = (seedId: SeedId) => {
-    start(seedId);
+  const handleSeedSelected = (seedId: SeedId) => {
     setSeedPickerOpen(false);
+    setRebirthSeed(seedId);
+  };
+
+  const handleStartWorld = (seedId: SeedId, thoughts: RebirthIntentId[]) => {
+    start(seedId, thoughts);
+    setRebirthSeed(null);
     setBuildMode(false);
     setShowSkills(false);
+    setShowEncounter(false);
   };
 
   if (loading) return <LoadingScreen />;
   if (!state) return <>
-    <StartScreen onChooseWorld={() => setSeedPickerOpen(true)} error={saveError} />
-    {seedPickerOpen && <SeedPicker onChoose={handleStartWorld} onClose={() => setSeedPickerOpen(false)} replacing={false} />}
+    <StartScreen onChooseWorld={() => setSeedPickerOpen(true)} onOpenSaves={() => setShowSaveManager(true)} hasSaves={slotRecords.some(Boolean)} error={saveError} />
+    {seedPickerOpen && <SeedPicker onChoose={handleSeedSelected} onClose={() => setSeedPickerOpen(false)} replacing={false} />}
+    {rebirthSeed && <RebirthFlow seedId={rebirthSeed} replacing={false} onCancel={() => setRebirthSeed(null)} onFinish={(thoughts) => handleStartWorld(rebirthSeed, thoughts)} />}
+    {showSaveManager && <SaveManager state={null} onClose={() => setShowSaveManager(false)} />}
   </>;
 
   const seed = SEEDS.find((entry) => entry.id === state.seedId) ?? SEEDS[0];
   const dayProgress = Math.min(100, (state.dayProgressMs / GAME_DAY_MS) * 100);
   const discovered = state.discoveredPlaceIds.length;
+  const production = colonyProductionPerDay(state.buildings);
+  const campaignNeedsDecision = state.battle?.status === "active" && !!state.battle.currentObjective;
   const selectedPlace = state.selected?.kind === "place" ? locationById(state.selected.id) : null;
+  const availableSkills = [
+    ...SKILLS,
+    ...(state.player.uniqueSkills.includes("Unusual Adaptation") ? [{ id: "unusual-adaptation", name: "Unusual Adaptation", key: "R", color: "#bc8fdc", description: "A rare adaptive response." }] : []),
+  ];
 
   const handleView = (view: "world" | "settlement") => {
     setView(view);
@@ -351,15 +653,15 @@ function App() {
         </button>
         <div className="time-block"><span className="season-mark">☀</span><span><small>DAY</small><strong>{String(state.day).padStart(2, "0")}</strong></span><span className="date-divider" /><span><small>SEASON</small><strong>EARLY GREEN</strong></span><span className="day-progress"><i style={{ width: `${dayProgress}%` }} /></span></div>
         <div className="resource-row">
-          <ResourceChip kind="food" label="FOOD" value={state.resources.food} delta="+6 / d" />
-          <ResourceChip kind="timber" label="TIMBER" value={state.resources.timber} delta="+3 / d" />
+          <ResourceChip kind="food" label="FOOD" value={state.resources.food} delta={`+${production.food} / d`} />
+          <ResourceChip kind="timber" label="TIMBER" value={state.resources.timber} delta={`+${production.timber} / d`} />
           <ResourceChip kind="stone" label="STONE" value={state.resources.stone} delta="stock" />
           <ResourceChip kind="money" label="COIN" value={state.resources.money} delta="+1 / d" />
           <ResourceChip kind="magic" label="MAGICULES" value={state.resources.magicules} delta="stored" />
         </div>
         <div className="top-actions">
           <button className={`pause-button ${state.paused ? "is-paused" : ""}`} onClick={togglePause} aria-label={state.paused ? "Resume game" : "Pause game"}>{state.paused ? <Play size={15} /> : <Pause size={15} />}<span>{state.paused ? "RESUME" : "PAUSE"}</span></button>
-          <button className="icon-button save-button" aria-label="Save world" title="Save locally" onClick={() => { void save(); }}><Save size={17} /></button>
+          <button className="icon-button save-button" aria-label="Save world" title="Save locally" onClick={() => setShowSaveManager(true)}><Save size={17} /></button>
           <button className="icon-button new-world-button" aria-label="Start a new world" title="New world" onClick={() => setSeedPickerOpen(true)}><RefreshCw size={16} /></button>
         </div>
       </header>
@@ -373,6 +675,8 @@ function App() {
           <div className="nav-separator" />
           <button className={`nav-item ${buildMode ? "nav-active" : ""}`} onClick={() => { setView("settlement"); setBuildMode((value) => !value); setShowSkills(false); }} title="Build"><Hammer size={19} /><span>Build</span></button>
           <button className="nav-item" onClick={() => setSeedPickerOpen(true)} title="World seed"><Compass size={19} /><span>Seeds</span></button>
+          <button className={`nav-item ${showEncounter ? "nav-active" : ""}`} onClick={() => { if (!state.encounter || state.encounter.result !== "active") beginEncounter(); setShowEncounter(true); setShowSkills(false); setBuildMode(false); }} title="Personal encounter"><Swords size={19} /><span>Encounter</span></button>
+          <button className={`nav-item ${showCampaign ? "nav-active" : ""}`} onClick={() => { setShowCampaign(true); setShowEncounter(false); setShowSkills(false); setBuildMode(false); }} title="Army campaign"><Shield size={19} /><span>Campaign</span></button>
           <div className="nav-spacer" />
           <div className="nav-avatar" title="Your reincarnated character"><span>R</span><i /></div>
         </nav>
@@ -405,12 +709,12 @@ function App() {
       </div>
 
       <footer className="bottom-bar">
-        <div className="avatar-status"><div className="avatar-token"><span>R</span></div><div className="avatar-copy"><small>REINCARNATED · SLIME</small><strong>New Soul <span>LV. 1</span></strong></div><div className="stamina-bar"><i style={{ width: `${state.stamina}%` }} /></div><span className="stamina-label">{Math.floor(state.stamina)} STA</span></div>
+        <div className="avatar-status"><div className="avatar-token"><span>{state.player.race.slice(0, 1)}</span></div><div className="avatar-copy"><small>REINCARNATED · {state.player.race.toUpperCase()}</small><strong>{state.player.role} <span>LV. {state.player.level}</span></strong></div><div className="stamina-bar"><i style={{ width: `${state.stamina}%` }} /></div><span className="stamina-label">{Math.floor(state.stamina)} STA</span></div>
         <div className="skill-actions">
-          {SKILLS.map((skill) => {
+          {availableSkills.map((skill) => {
             const cooldown = state.skillCooldowns[skill.id] ?? 0;
-            return <button key={skill.id} className="skill-action" disabled={cooldown > 0 || state.stamina < 15} onClick={() => castSkill(skill.id)} title={`${skill.name}: ${skill.description}`}>
-              <span className="skill-key">{skill.key}</span><span className="skill-icon" style={{ "--skill-color": skill.color } as CSSProperties}><Sparkles size={16} /></span><span className="skill-copy"><strong>{skill.name}</strong><small>{cooldown > 0 ? `${Math.ceil(cooldown)}s cooldown` : skill.description}</small></span>{cooldown > 0 && <span className="cooldown-badge">{Math.ceil(cooldown)}</span>}
+            return <button key={skill.id} className="skill-action" disabled={cooldown > 0 || state.stamina < 15} onClick={() => state.encounter?.result === "active" ? fightSkill(skill.id) : castSkill(skill.id)} title={`${skill.name}: ${skill.description}`}>
+              <span className="skill-key">{skill.key}</span><span className="skill-icon" style={{ "--skill-color": skill.color } as CSSProperties}><Sparkles size={16} /></span><span className="skill-copy"><strong>{skill.name} · M{state.skillMastery[skill.id] ?? 1}</strong><small>{cooldown > 0 ? `${Math.ceil(cooldown)}s cooldown` : state.encounter?.result === "active" ? "Use against the current foe" : skill.description}</small></span>{cooldown > 0 && <span className="cooldown-badge">{Math.ceil(cooldown)}</span>}
             </button>;
           })}
         </div>
@@ -420,11 +724,20 @@ function App() {
 
       {showSkills && <div className="skill-library-popover">
         <div className="popover-title"><BookOpen size={16} /> Skill book <button className="icon-button" onClick={() => setShowSkills(false)} aria-label="Close skill book"><X size={15} /></button></div>
-        <div className="skill-book-row"><span className="skill-book-symbol"><Sparkles size={15} /></span><div><strong>Forest Sense</strong><small>Extra skill · Mastery 1 · Forest perception</small></div><button className="tiny-action" onClick={() => castSkill("forest-sense")}>Use</button></div>
-        <div className="skill-book-row"><span className="skill-book-symbol violet"><Sparkles size={15} /></span><div><strong>Spark Bolt</strong><small>Common skill · Mastery 1 · Minor magic attack</small></div><button className="tiny-action" onClick={() => castSkill("spark-bolt")}>Use</button></div>
+        <div className="skill-passive-line"><span>RACE PASSIVE · RANK {state.player.passiveRank}</span><strong>{state.player.passive}</strong><small>{state.player.race} · fixed to your current race and grows at evolution milestones</small></div>
+        <div className="skill-book-row"><span className="skill-book-symbol"><Sparkles size={15} /></span><div><strong>Forest Sense</strong><small>Extra skill · Mastery {state.skillMastery["forest-sense"] ?? 1}/5 · Forest perception</small></div><button className="tiny-action" onClick={() => state.encounter?.result === "active" ? fightSkill("forest-sense") : castSkill("forest-sense")}>Use</button></div>
+        <div className="skill-book-row"><span className="skill-book-symbol violet"><Sparkles size={15} /></span><div><strong>Spark Bolt</strong><small>Common skill · Mastery {state.skillMastery["spark-bolt"] ?? 1}/5 · Minor magic attack</small></div><button className="tiny-action" onClick={() => state.encounter?.result === "active" ? fightSkill("spark-bolt") : castSkill("spark-bolt")}>Use</button></div>
+        {state.player.uniqueSkills.map((skill) => <div className="skill-book-row" key={skill}><span className="skill-book-symbol violet"><Sparkles size={15} /></span><div><strong>{skill}</strong><small>Unique skill · Rare awakening at birth · Mastery {state.skillMastery["unusual-adaptation"] ?? 1}/5</small></div><button className="tiny-action" onClick={() => state.encounter?.result === "active" ? fightSkill("unusual-adaptation") : castSkill("unusual-adaptation")}>Use</button></div>)}
+        <div className="skill-passive-line"><span>ULTIMATE SKILLS</span><strong>{state.player.ultimateSkills.length} / {state.player.maxUltimateSkills}</strong><small>No Ultimate Skill is granted at birth.</small></div>
       </div>}
 
-      {seedPickerOpen && <NewWorldModal onClose={() => setSeedPickerOpen(false)} onStart={handleStartWorld} />}
+      {seedPickerOpen && <NewWorldModal onClose={() => setSeedPickerOpen(false)} onStart={handleSeedSelected} />}
+      {rebirthSeed && <RebirthFlow seedId={rebirthSeed} replacing onCancel={() => setRebirthSeed(null)} onFinish={(thoughts) => handleStartWorld(rebirthSeed, thoughts)} />}
+      {showEncounter && state.encounter && <EncounterPanel state={state} onClose={() => setShowEncounter(false)} />}
+      {(showCampaign || campaignNeedsDecision) && <CampaignPanel state={state} onClose={() => setShowCampaign(false)} onJoin={() => { if (!state.encounter || state.encounter.result !== "active") beginEncounter(); setShowEncounter(true); }} />}
+      {state.pendingDecision && <MerchantDecisionCard state={state} />}
+      {state.offlineReport && !state.pendingDecision && <OfflineReportCard report={state.offlineReport} />}
+      {showSaveManager && <SaveManager state={state} onClose={() => setShowSaveManager(false)} />}
     </main>
   );
 }

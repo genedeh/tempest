@@ -1,12 +1,21 @@
 # Tempest Colony — Implementation Plan
 
-**Status:** build plan for the first playable browser slice.
+**Status:** first playable slice implementation plan. NPC and building inspection cards are a required part of the settlement loop.
 
 ## Product target
 
 Build a desktop-first, single-player web game whose first release proves the world-map and settlement loop. The player selects a seed, wakes in the 3D map, discovers locations, inspects settlements and factions, sets a travel waypoint, establishes a small colony, handles a few consequential cards, and returns to a locally saved world.
 
 This is a vertical slice. It should establish systems that can grow into the larger skill, faction, merchant, and war simulation without attempting to implement the entire light-novel catalog at once.
+
+## Interaction card contract
+
+Selecting a person or structure in the settlement opens its card in the right inspector while leaving the map in view. The same card treatment is used for places and later armies, with a different set of data and actions for each object.
+
+- **NPC card:** portrait, name, race, role/job, origin, known faction, public summary, individual trust, and a conversation action. Private details only appear after the player learns them.
+- **Building card:** name, structure type, level, condition, workers/capacity, current output, and relevant assignment, repair, and upgrade actions. Output and resources update from the same simulation values.
+- **Interaction:** clicking a settlement character or building opens its card; the 2D fallback exposes the same objects as keyboard-accessible buttons. Closing a card preserves map/settlement selection behavior.
+- **Decision boundary:** routine inspection stays in the inspector. Cards that need a strategic choice use a larger focused panel and say what changes after each option.
 
 ## Proposed app architecture
 
@@ -48,6 +57,7 @@ Keep simulation rules out of render components. The same world state should rend
 
 - Create the fixed-shape reference geography with authored region and point-of-interest data.
 - Add five seed presets. Keep major domain positions stable and vary only allowed terrain, resource, and nature details.
+- Choose a deterministic random valid starting place from each seed's safe start set and mark it discovered.
 - Render low-poly terrain, simple water, forest clusters, and a small set of settlement/faction markers.
 - Keep the 3D scene as the primary view, and render the same selectable locations, waypoint route, and settlement objects in an interactive 2D fallback when the browser cannot create a WebGL context.
 - Add bounded camera pan/zoom, click picking, selection rings, and the right-side inspector.
@@ -70,17 +80,17 @@ Keep simulation rules out of render components. The same world state should rend
 - Add a close settlement diorama that shares the world map's assets and visual rules.
 - Implement a small build set, placement preview, cost check, a basic job assignment, food/material production, and settlement status.
 - Add an initial set of native and reincarnated NPCs with simple trust and task data.
-- Clicking or interacting with an NPC opens an NPC card with their portrait, name, race, role/job, faction if known, relationship/trust, and a short known-about-them summary. Add conversation and relevant action buttons; reveal personal details through play rather than showing hidden information immediately.
-- Clicking a building opens a building card with its name/type, level, condition, workers/occupants, production or capacity, and relevant actions such as assign a worker, upgrade, repair, or inspect output.
+- Clicking or interacting with an NPC opens an NPC card with their portrait, name, race, role/job, origin, faction if known, relationship/trust, and a short known-about-them summary. Add conversation and relevant action buttons; reveal personal details through play rather than showing hidden information immediately.
+- Clicking a building opens a building card with its name/type, level, condition, workers/occupants, production or capacity, and relevant actions such as assign a worker, upgrade, repair, or inspect output. Current output must match staffing, condition, and level in the simulation and resource bar.
 - Keep the card layout consistent across NPCs, buildings, settlements, and map places while letting each type show different fields. Use keyboard focus, a clear close/back action, and avoid blocking the whole map for routine inspection.
 - Add concise event cards for construction, resource issues, and one low-risk merchant interaction.
 
-**Acceptance:** a player can choose a site, place buildings, assign a job, and understand why production changes; selecting an NPC or building opens a useful card with accurate, state-backed details and relevant actions; hidden NPC information stays hidden until discovered; ordinary tasks do not create a constant stream of decision popups.
+**Acceptance:** a player can choose a site, place buildings, assign a job, and understand why production changes; selecting an NPC or building opens a useful card with accurate, state-backed details and relevant actions; building output and the top resource strip agree after assignment or upgrade; hidden NPC information stays hidden until discovered; ordinary tasks do not create a constant stream of decision popups.
 
 ### 5. Reincarnation, skills, and personal combat
 
 - Add the fading-thought opening with accessible timing alternatives and a weighted low-power race/profile roll.
-- Add a small race/passive sample, skillbook, quick bar, cooldown feedback, and one evolution milestone.
+- Add a small race/passive sample, skillbook, quick bar, cooldown feedback, and a passive-growth milestone. Full species-changing evolution branches remain a later feature; a character cannot choose or swap their birth race in this slice.
 - Add one controllable encounter that demonstrates personal skills without making the player one-shot every threat.
 - Add death/return with the agreed gear and money loss, memory fragments, and retained major progress.
 
@@ -91,7 +101,7 @@ Keep simulation rules out of render components. The same world state should rend
 - Implement the accelerated game clock, pause-anytime control, and save slots in IndexedDB.
 - Persist a versioned save plus `lastSimulatedAt`; compute elapsed game time on return.
 - Advance building and production while away. Stop catch-up at a major event requiring input; queue the card and do not resolve territory loss unattended.
-- Add a return summary for elapsed days, completed work, resource changes, and any blocking event.
+- Add a return summary for elapsed days, production and income gained, and any blocking event. Put the summary inside the blocking merchant card when both are present.
 - Add export/import of a save file before long-term saves become important.
 
 **Acceptance:** save/reload restores the same world; offline catch-up does not double-run on repeated reload; a blocked event is presented once and no war loss occurs before the player resolves it.
@@ -99,10 +109,10 @@ Keep simulation rules out of render components. The same world state should rend
 ### 7. Battle orders and final first-slice polish
 
 - Add a small battle scenario with automated troop doctrine and both reusable and situation-specific objective cards.
-- Let a battle order pause combat, show the countdown setting, and use the saved doctrine/army stats if the timer expires.
+- Let a battle order pause the colony clock, show a configurable 10-second or 30-second timer (or wait without a timer), and use the saved doctrine/army stats if an enabled timer expires.
 - Tune map performance, asset loading, clear focus states, reduced-motion behavior, and browser error reporting.
 
-**Acceptance:** the player can move/use skills while troops follow doctrine; objective cards pause and resume correctly; timeout behavior follows settings and doctrine.
+**Acceptance:** the player can move/use skills while troops follow doctrine; objective cards pause and resume correctly; the selected timer persists through the battle; no-timer mode waits for the player; timeout behavior follows doctrine and profile.
 
 ### 8. Vercel preview and repeated browser playtests
 
@@ -119,7 +129,7 @@ Repeat this loop on the deployed preview after major UI, save, or simulation cha
 2. Pan, zoom, select known settlements, inspect faction details, and set/clear a waypoint.
 3. Select an unknown area, confirm its details stay hidden, scout it, and confirm the reveal occurs after travel.
 4. Select/interact with NPCs; verify identity, role, known faction, trust, conversation actions, and knowledge-gated details in their cards.
-5. Select buildings; verify type, workers, condition, production, upgrades, and action buttons match the current settlement state.
+5. Select buildings; verify type, workers, condition, production, upgrades, and action buttons match the current settlement state. Recheck that the resource strip changes after staffing or upgrading.
 6. Found a settlement, place and remove buildings, assign a job, and watch production through pause/resume.
 7. Save, reload, and verify the selected seed, discovery state, settlement, skills, context card state, and event queue.
 8. Test offline catch-up with controlled elapsed-time cases, including an emergency that stops catch-up and a second reload that must not replay the same interval.
@@ -145,3 +155,13 @@ Use the game's deterministic simulation hooks for repeatable time and state chec
 | Offline time behaves differently from active time | Use a deterministic simulation function and `lastSimulatedAt`, with explicit catch-up boundaries and duplicate-processing checks. |
 | Browser-local saves are lost or appear missing | Add export/import and explain that previews and production deployments use separate browser origins. |
 | Lore scope blocks a playable build | Start with a small verified subset and extensible data definitions; expand after the vertical slice is fun. |
+
+## Prototype implementation checkpoint
+
+The current slice includes the seeded map and location inspector, local settlement view, NPC and building cards, reincarnation roll, personal encounter, local save slots, offline report and merchant decision, and troop objective cards. Building output is derived from staffed workers and level so the building card and resource strip use the same production rules.
+
+The prototype keeps the selected birth race fixed and grows its passive rank. Full race-specific evolution trees, the complete Tensura skill/ability catalog, diplomacy and trade-route management, large-scale wars, and additional authored story arcs remain future work beyond this first playable slice.
+
+The local browser playtest uses the interactive illustrated fallback because its renderer did not expose a usable WebGL scene. A WebGL-enabled browser is still required to visually confirm the Three.js scene itself; the fallback remains clickable and keyboard accessible.
+
+Current verification: 23 automated tests pass, lint passes, the production build passes, and the local browser walkthrough covers NPC/building inspection, staffing and upgrade output, scouting discovery, objective-card choices, personal combat, save/timer persistence, and offline merchant decisions. The production build reports a 963.84 kB minified Three.js scene chunk; reduce or split it before expanding the renderer further.
