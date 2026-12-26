@@ -42,18 +42,19 @@ Keep simulation rules out of render components. The same world state should rend
 - Establish one responsive desktop layout and a narrower tablet layout.
 - Add keyboard focus and accessible controls before attaching map interactions.
 
-**Acceptance:** the shell is readable at desktop and tablet widths; navigation and card controls can be used by keyboard; the 3D canvas has an explicit loading/failure state.
+**Acceptance:** the shell is readable at desktop and tablet widths; navigation and card controls can be used by keyboard; the 3D canvas has an explicit loading state and switches to an interactive 2D fallback when WebGL is unavailable.
 
 ### 2. 3D world map and location inspection
 
 - Create the fixed-shape reference geography with authored region and point-of-interest data.
 - Add five seed presets. Keep major domain positions stable and vary only allowed terrain, resource, and nature details.
 - Render low-poly terrain, simple water, forest clusters, and a small set of settlement/faction markers.
+- Keep the 3D scene as the primary view, and render the same selectable locations, waypoint route, and settlement objects in an interactive 2D fallback when the browser cannot create a WebGL context.
 - Add bounded camera pan/zoom, click picking, selection rings, and the right-side inspector.
 - Use the same context-card shell for map places, NPCs, buildings, and other selectable objects; show a type-specific summary and only the actions that apply.
 - Add discovered, unknown, and selected destination states.
 
-**Acceptance:** clicking a discovered location opens correct details; an unknown region stays desaturated and exposes no hidden name or faction; pan and zoom do not lose selection; all five seeds preserve the same domain anchors; context cards can be opened and closed without moving the camera unexpectedly.
+**Acceptance:** clicking a discovered location opens correct details; an unknown region stays desaturated and exposes no hidden name or faction; pan and zoom work in 3D and fallback views without losing selection; all five seeds preserve the same domain anchors; context cards can be opened and closed without moving the camera unexpectedly.
 
 ### 3. Discovery, routes, and travel
 

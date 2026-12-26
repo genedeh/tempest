@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 320" role="img" aria-labelledby="title">
+  <title id="title">Portrait of Mira, a reincarnated caravan agent</title>
+  <defs>
+    <linearGradient id="back" x2="1" y2="1"><stop stop-color="#7d86ad"/><stop offset="1" stop-color="#3c495f"/></linearGradient>
+    <linearGradient id="coat" x2="0" y2="1"><stop stop-color="#746989"/><stop offset="1" stop-color="#303745"/></linearGradient>
+    <linearGradient id="hair" x2="0" y2="1"><stop stop-color="#342e43"/><stop offset="1" stop-color="#171e2b"/></linearGradient>
+  </defs>
+  <rect width="256" height="320" rx="28" fill="url(#back)"/>
+  <circle cx="128" cy="116" r="88" fill="none" stroke="#e2d3a9" stroke-opacity=".25" stroke-width="2"/>
+  <path d="M32 320c9-66 37-102 96-108 59 3 88 41 96 108" fill="url(#coat)" stroke="#e7d5a4" stroke-opacity=".55" stroke-width="3"/>
+  <path d="M69 112c-3-50 23-85 61-85 42 0 66 32 57 88l-10 91-105-1z" fill="url(#hair)" stroke="#252638" stroke-width="5"/>
+  <path d="M80 113c0-41 19-60 49-60 33 0 53 21 52 59l-2 44c-2 37-24 59-51 59-28 0-48-23-49-59z" fill="#ecc4a4" stroke="#5c4650" stroke-width="5"/>
+  <path d="M68 116c-1-53 23-89 63-89 31 0 51 18 60 56-14 7-28 2-39-14-15 19-39 27-75 27l1 49-12 13z" fill="url(#hair)" stroke="#252638" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M153 57c12 18 18 35 17 58l-6 48 17 23c12-37 22-86 8-123z" fill="#8774a8" opacity=".9"/>
+  <path d="m96 134 18 1m36 0 18-2" fill="none" stroke="#644b4d" stroke-width="4" stroke-linecap="round"/>
+  <path d="m97 148 17 2m37-2 16-2" fill="none" stroke="#3c4654" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="107" cy="149" r="4" fill="#83a8b2"/><circle cx="158" cy="148" r="4" fill="#83a8b2"/>
+  <path d="m130 151-6 25 11 3m-19 17c9 5 20 6 30-1" fill="none" stroke="#b58072" stroke-width="4" stroke-linecap="round"/>
+  <path d="m88 225 40 36 42-38-7 71H94z" fill="#d1b26b" stroke="#38414b" stroke-width="5" stroke-linejoin="round"/>
+  <path d="m104 249 24 14 25-17" fill="none" stroke="#f0d995" stroke-width="4"/>
+  <path d="M45 277c17-15 27-36 32-61m130 63c-19-16-31-39-36-64" fill="none" stroke="#a7b4d0" stroke-opacity=".38" stroke-width="5"/>
+</svg>

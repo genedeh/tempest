@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 320" role="img" aria-labelledby="title">
+  <title id="title">Portrait of Rauka, a goblin forest scout</title>
+  <defs>
+    <linearGradient id="back" x2="1" y2="1"><stop stop-color="#83a57b"/><stop offset="1" stop-color="#254c3f"/></linearGradient>
+    <linearGradient id="coat" x2="0" y2="1"><stop stop-color="#546b4e"/><stop offset="1" stop-color="#253a34"/></linearGradient>
+    <linearGradient id="hair" x2="0" y2="1"><stop stop-color="#31513c"/><stop offset="1" stop-color="#172f27"/></linearGradient>
+  </defs>
+  <rect width="256" height="320" rx="28" fill="url(#back)"/>
+  <circle cx="128" cy="114" r="88" fill="none" stroke="#dfcf9b" stroke-opacity=".27" stroke-width="2"/>
+  <path d="M36 320c7-66 35-102 91-108 61 4 87 42 94 108" fill="url(#coat)" stroke="#dbc894" stroke-opacity=".65" stroke-width="3"/>
+  <path d="m77 112-47-25 40 61m110-36 49-27-42 68" fill="#77966e" stroke="#263f32" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M72 96c1-50 30-73 63-73 42 0 64 34 57 84l-14 67H78z" fill="url(#hair)" stroke="#1f382c" stroke-width="5"/>
+  <path d="M78 111c5-42 25-57 51-57 34 0 54 22 54 60v37c0 41-25 68-57 68-32 0-54-27-54-65z" fill="#a1b582" stroke="#283f31" stroke-width="5"/>
+  <path d="M74 115c-3-49 25-84 62-84 25 0 45 13 56 41-17 4-31-7-41-21-13 17-34 28-66 30l5 45-16 15z" fill="url(#hair)" stroke="#1f382c" stroke-width="5" stroke-linejoin="round"/>
+  <path d="m96 129 20 2m34 0 18-4" fill="none" stroke="#344434" stroke-width="5" stroke-linecap="round"/>
+  <path d="m98 143 17 2m37 0 15-3" fill="none" stroke="#4c543b" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="110" cy="145" r="4" fill="#dcae62"/><circle cx="159" cy="144" r="4" fill="#dcae62"/>
+  <path d="m128 145-7 32 12 4m-23 18c11 7 26 7 38-1" fill="none" stroke="#506247" stroke-width="4" stroke-linecap="round"/>
+  <path d="m89 224 38 40 40-41" fill="#b78856" stroke="#273e32" stroke-width="5" stroke-linejoin="round"/>
+  <path d="m106 251 23 14 23-16" fill="none" stroke="#ddc27e" stroke-width="4"/>
+  <path d="M22 270c25-21 35-42 38-66m136 70c-19-22-30-45-33-65" fill="none" stroke="#a6be87" stroke-opacity=".4" stroke-width="5"/>
+</svg>

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 320" role="img" aria-labelledby="title">
+  <title id="title">Portrait of Dorin, a dwarf stone mason</title>
+  <defs>
+    <linearGradient id="back" x2="1" y2="1"><stop stop-color="#c39764"/><stop offset="1" stop-color="#4d5b50"/></linearGradient>
+    <linearGradient id="coat" x2="0" y2="1"><stop stop-color="#5f7d7d"/><stop offset="1" stop-color="#2c4547"/></linearGradient>
+    <linearGradient id="beard" x2="0" y2="1"><stop stop-color="#bc7747"/><stop offset="1" stop-color="#653b2d"/></linearGradient>
+  </defs>
+  <rect width="256" height="320" rx="28" fill="url(#back)"/>
+  <circle cx="128" cy="115" r="89" fill="none" stroke="#f1d49a" stroke-opacity=".3" stroke-width="2"/>
+  <path d="M31 320c7-68 38-106 97-108 60 2 88 42 97 108" fill="url(#coat)" stroke="#edcf8b" stroke-opacity=".58" stroke-width="3"/>
+  <path d="M73 108c-5-46 19-78 57-78 38 0 62 31 57 77l-8 69H81z" fill="#70452e" stroke="#412e27" stroke-width="5"/>
+  <path d="M77 114c2-44 21-61 51-61 34 0 53 22 52 61l-3 38c-3 35-24 55-50 55-28 0-48-22-50-56z" fill="#d8a578" stroke="#54392b" stroke-width="5"/>
+  <path d="M70 109c-1-51 25-82 61-82 27 0 47 15 56 47-14 11-26 8-39-10-18 17-43 24-78 21z" fill="#794a31" stroke="#412e27" stroke-width="5"/>
+  <path d="M78 150c5-9 16-13 28-9m47 0c12-5 24-1 29 8" fill="none" stroke="#52392d" stroke-width="5" stroke-linecap="round"/>
+  <path d="M89 151c7-5 16-5 22 0m45 0c7-5 16-5 22 0" fill="none" stroke="#39403a" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="101" cy="152" r="4" fill="#78865d"/><circle cx="164" cy="152" r="4" fill="#78865d"/>
+  <path d="m129 148-6 22 11 3" fill="none" stroke="#a46e4a" stroke-width="4" stroke-linecap="round"/>
+  <path d="M82 178c3 47 24 76 49 76 29 0 48-33 48-76-12 8-25 10-48 10-22 0-38-3-49-10z" fill="url(#beard)" stroke="#54372a" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M106 202c11 12 19 22 23 42 5-20 13-31 25-42m-45 27 18 18m28-18-17 18" fill="none" stroke="#e4aa6b" stroke-opacity=".65" stroke-width="4" stroke-linecap="round"/>
+  <path d="m99 232 29 23 30-24" fill="#d3af70" stroke="#3c4944" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M40 92 25 65m191 27 15-27" stroke="#d9b56e" stroke-opacity=".7" stroke-width="4"/>
+</svg>
