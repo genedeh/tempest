@@ -21,7 +21,9 @@ Avoid noisy photogrammetry, screen-filling fog, heavy bloom, and expensive grass
 
 ## Composition
 
-- First person at human eye height; tree canopies and buildings should clearly tower above the player.
+- Keep the camera at a human-scaled follow distance; tree canopies and buildings should clearly tower above the player.
+- Keep the traveler left of the aim point in an elevated over-the-shoulder composition; the angle should read as an isometric adventure camera while preserving perspective depth.
+- The player is a simple smooth rounded capsule with one restrained luminous waist band, so movement reads clearly against the terrain.
 - City buildings use modular wall, roof, door, and window shapes at believable human scale. The main civic hall and gates get larger silhouettes.
 - Forest uses instanced trunks and clustered crowns so broad areas feel wooded without one draw call per tree.
 - Lake Siss has a distinct cyan water plane, marsh-colored bank, and nearby limestone/cave cues.
@@ -30,7 +32,7 @@ Avoid noisy photogrammetry, screen-filling fog, heavy bloom, and expensive grass
 
 ## Interface
 
-The scene is the full canvas. A slim top bar names the current place and exposes Atlas and Mouse Look. A small area badge and coordinates sit over the landscape. The inspection card is a separate opaque dark panel; it must not blend into the world art. The atlas is a dark framed panel with a high-contrast map, direct place list, zoom/pan, and a visible note that exact named anchors come from a community map.
+The scene is the full canvas. A slim top bar names the current place and exposes Atlas and camera lock. A single layered SVG reticle sits on the camera aim point, slightly to the right of the capsule traveler; it contracts on click. A small area badge and coordinates sit over the landscape. The inspection card is a separate opaque dark panel; it must not blend into the world art. The atlas is a dark framed panel with a high-contrast map, direct place list, zoom/pan, and a visible note that exact named anchors come from a community map.
 
 ## Web rendering budget
 

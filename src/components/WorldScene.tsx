@@ -421,19 +421,27 @@ function PlaceMarker({ place, selected, onClick }: { place: WorldPlace; selected
   </group>;
 }
 
-function PlayerControls({ target, onPosition, enabled }: { target: TravelTarget | null; onPosition: (x: number, z: number) => void; enabled: boolean }) {
-  const { camera } = useThree();
+function PlayerRig({ target, onPosition, enabled }: { target: TravelTarget | null; onPosition: (x: number, z: number) => void; enabled: boolean }) {
+  const { camera, gl } = useThree();
+  const avatar = useRef<THREE.Group>(null);
   const keys = useRef(new Set<string>());
   const lastPositionReport = useRef(0);
-  const targetToken = useRef(0);
-  const pitch = useRef(-0.08);
+  const targetToken = useRef<number | null>(null);
+  const position = useRef(new THREE.Vector3(START.x, 0, START.z));
+  const desiredCamera = useRef(new THREE.Vector3());
+  const focusPoint = useRef(new THREE.Vector3());
+  const yaw = useRef(0);
+  const pitch = useRef(0.64);
+  const distance = useRef(15.5);
   const turnRate = 1.8;
-  const lookRate = 1.25;
+  const lookRate = 1.05;
   useEffect(() => {
-    camera.position.set(START.x, heightAt(START.x, START.z) + 1.72, START.z - 3.2);
-    // oxlint-disable-next-line react/immutability -- R3F camera transforms are mutable engine state controlled by this component.
-    camera.rotation.order = "YXZ";
-    camera.rotation.set(pitch.current, 0, 0);
+    const ground = heightAt(START.x, START.z);
+    avatar.current?.position.set(START.x, ground, START.z);
+    const horizontal = distance.current * Math.cos(pitch.current);
+    const vertical = distance.current * Math.sin(pitch.current);
+    camera.position.set(START.x, ground + 1.05 + vertical, START.z + horizontal);
+    camera.lookAt(START.x + 1.75, ground + 1.02, START.z);
   }, [camera]);
   useEffect(() => {
     if (!enabled) keys.current.clear();
@@ -458,60 +466,81 @@ function PlayerControls({ target, onPosition, enabled }: { target: TravelTarget 
   }, [enabled]);
   useEffect(() => {
     const onMouse = (event: MouseEvent) => {
-      if (document.pointerLockElement !== document.querySelector("canvas")) return;
-      camera.rotation.y -= event.movementX * 0.0022;
-      pitch.current = THREE.MathUtils.clamp(pitch.current - event.movementY * 0.002, -1.25, 1.25);
-      camera.rotation.x = pitch.current;
+      if (!enabled || document.pointerLockElement !== gl.domElement) return;
+      yaw.current -= event.movementX * 0.0024;
+      pitch.current = THREE.MathUtils.clamp(pitch.current + event.movementY * 0.002, 0.28, 0.96);
+    };
+    const onWheel = (event: WheelEvent) => {
+      if (!enabled || document.pointerLockElement !== gl.domElement) return;
+      event.preventDefault();
+      distance.current = THREE.MathUtils.clamp(distance.current + event.deltaY * 0.014, 10, 25);
     };
     window.addEventListener("mousemove", onMouse);
-    return () => window.removeEventListener("mousemove", onMouse);
-  }, [camera]);
+    window.addEventListener("wheel", onWheel, { passive: false });
+    return () => {
+      window.removeEventListener("mousemove", onMouse);
+      window.removeEventListener("wheel", onWheel);
+    };
+  }, [enabled, gl]);
   useEffect(() => {
     if (!target || target.token === targetToken.current) return;
     targetToken.current = target.token;
-    camera.position.set(target.x, heightAt(target.x, target.z) + 1.72, target.z);
-    pitch.current = -0.08;
-    // oxlint-disable-next-line react/immutability -- R3F camera transforms are mutable engine state controlled by this component.
-    camera.rotation.order = "YXZ";
-    camera.rotation.set(pitch.current, 0, 0);
+    position.current.set(target.x, 0, target.z);
     onPosition(target.x, target.z);
-  }, [camera, onPosition, target]);
+  }, [onPosition, target]);
   useFrame((_, delta) => {
     const pressed = keys.current;
-    if (!enabled) return;
+    if (!enabled || !avatar.current) return;
     const step = Math.min(delta, 0.05);
     const turn = Number(pressed.has("arrowleft")) - Number(pressed.has("arrowright"));
     const look = Number(pressed.has("arrowup")) - Number(pressed.has("arrowdown"));
-    // oxlint-disable-next-line react/immutability -- R3F camera transforms are mutable engine state controlled by this component.
-    if (turn !== 0) camera.rotation.y += turn * turnRate * step;
-    if (look !== 0) {
-      pitch.current = THREE.MathUtils.clamp(pitch.current - look * lookRate * step, -1.25, 1.25);
-      // oxlint-disable-next-line react/immutability -- R3F camera transforms are mutable engine state controlled by this component.
-      camera.rotation.x = pitch.current;
-    }
+    yaw.current += turn * turnRate * step;
+    pitch.current = THREE.MathUtils.clamp(pitch.current - look * lookRate * step, 0.28, 0.96);
     let forward = Number(pressed.has("w")) - Number(pressed.has("s"));
     let right = Number(pressed.has("d")) - Number(pressed.has("a"));
-    if (forward === 0 && right === 0) return;
     const magnitude = Math.hypot(forward, right) || 1;
     forward /= magnitude;
     right /= magnitude;
-    const speed = 7.4;
-    const yaw = camera.rotation.y;
-    const dx = (-Math.sin(yaw) * forward + Math.cos(yaw) * right) * speed * step;
-    const dz = (-Math.cos(yaw) * forward - Math.sin(yaw) * right) * speed * step;
-    const nextX = THREE.MathUtils.clamp(camera.position.x + dx, -WORLD_HALF_X * 0.98, WORLD_HALF_X * 0.98);
-    const nextZ = THREE.MathUtils.clamp(camera.position.z + dz, -WORLD_HALF_Z * 0.98, WORLD_HALF_Z * 0.98);
-    // oxlint-disable-next-line react/immutability -- camera movement is the intended first-person control loop.
-    camera.position.x = nextX;
-    camera.position.z = nextZ;
-    camera.position.y = heightAt(nextX, nextZ) + 1.72;
+    const speed = 5.8;
+    const dx = (-Math.sin(yaw.current) * forward + Math.cos(yaw.current) * right) * speed * step;
+    const dz = (-Math.cos(yaw.current) * forward - Math.sin(yaw.current) * right) * speed * step;
+    const nextX = THREE.MathUtils.clamp(position.current.x + dx, -WORLD_HALF_X * 0.98, WORLD_HALF_X * 0.98);
+    const nextZ = THREE.MathUtils.clamp(position.current.z + dz, -WORLD_HALF_Z * 0.98, WORLD_HALF_Z * 0.98);
+    position.current.set(nextX, 0, nextZ);
+    const ground = heightAt(nextX, nextZ);
+    avatar.current.position.set(nextX, ground, nextZ);
+    avatar.current.rotation.y = yaw.current;
+
+    const horizontal = distance.current * Math.cos(pitch.current);
+    const vertical = distance.current * Math.sin(pitch.current);
+    desiredCamera.current.set(
+      nextX + Math.sin(yaw.current) * horizontal,
+      ground + 1.05 + vertical,
+      nextZ + Math.cos(yaw.current) * horizontal,
+    );
+    focusPoint.current.set(
+      nextX + Math.cos(yaw.current) * 1.75,
+      ground + 1.02,
+      nextZ - Math.sin(yaw.current) * 1.75,
+    );
+    camera.position.lerp(desiredCamera.current, 1 - Math.exp(-9 * step));
+    camera.lookAt(focusPoint.current);
     const now = performance.now();
-    if (now - lastPositionReport.current > 350) {
+    if ((dx !== 0 || dz !== 0) && now - lastPositionReport.current > 350) {
       lastPositionReport.current = now;
       onPosition(nextX, nextZ);
     }
   });
-  return null;
+  return <group ref={avatar}>
+    <mesh position={[0, 0.9, 0]} castShadow receiveShadow>
+      <capsuleGeometry args={[0.48, 0.84, 6, 12]} />
+      <meshStandardMaterial color="#c7eee7" roughness={0.48} metalness={0.04} />
+    </mesh>
+    <mesh position={[0, 0.92, 0]} rotation={[Math.PI / 2, 0, 0]}>
+      <torusGeometry args={[0.43, 0.035, 8, 28]} />
+      <meshStandardMaterial color="#67d9c2" emissive="#258e7b" emissiveIntensity={0.3} roughness={0.42} />
+    </mesh>
+  </group>;
 }
 
 function SceneContents({ props, canvasRef }: { props: WorldSceneProps; canvasRef: MutableRefObject<HTMLCanvasElement | null> }) {
@@ -551,7 +580,7 @@ function SceneContents({ props, canvasRef }: { props: WorldSceneProps; canvasRef
       kind: "place", id: place.id, name: place.name, region: place.region, blurb: place.blurb, x: place.x, z: place.z,
       facts: [place.kind === "capital" ? "Capital" : place.kind === "settlement" ? "Settlement" : "Landmark", place.region, "Marker follows the reference atlas"],
     })} />)}
-    <PlayerControls target={props.target} onPosition={props.onPosition} enabled={props.controlsEnabled} />
+    <PlayerRig target={props.target} onPosition={props.onPosition} enabled={props.controlsEnabled} />
   </>;
 }
 
@@ -578,7 +607,7 @@ export function WorldScene(props: WorldSceneProps) {
   const fallback = useMemo(() => <WorldFallback onSelect={props.onSelect} />, [props.onSelect]);
   return <WebGLErrorBoundary fallback={fallback} onFail={failed}>
     <Canvas
-      camera={{ position: [START.x, 2.2, START.z - 3.2], fov: 68, near: 0.1, far: 650 }}
+      camera={{ position: [START.x, heightAt(START.x, START.z) + 8, START.z + 12], fov: 48, near: 0.1, far: 650 }}
       dpr={[1, 1.5]}
       gl={{ antialias: true, alpha: false, powerPreference: "high-performance" }}
       shadows

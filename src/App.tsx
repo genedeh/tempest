@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { ArrowUpRight, Compass, Crosshair, Info, Map as MapIcon, MapPin, MousePointer2, Search, Trees, X, ZoomIn, ZoomOut } from "lucide-react";
 import type { SceneSelection, TravelTarget } from "./components/WorldScene";
+import AimReticle from "./components/AimReticle";
 import WorldFallback from "./components/WorldFallback";
 import { MAP_HEIGHT, MAP_WIDTH, WORLD_PLACES, mapToWorld, worldToMap, type WorldPlace } from "./worldData";
 import "./App.css";
@@ -215,6 +216,8 @@ function App() {
   const [is3D, setIs3D] = useState(false);
   const [webglAvailable] = useState(canCreateWebGLContext);
   const [mouseLocked, setMouseLocked] = useState(false);
+  const [hasEnteredWorld, setHasEnteredWorld] = useState(false);
+  const [reticlePressed, setReticlePressed] = useState(false);
   const token = useRef(0);
 
   const setPlayerPosition = useCallback((x: number, z: number) => {
@@ -223,6 +226,16 @@ function App() {
   const onSceneSelect = useCallback((next: SceneSelection) => setSelection(next), []);
   const onCanvasReady = useCallback((element: HTMLCanvasElement) => setCanvas(element), []);
   const onRendererMode = useCallback((active: boolean) => setIs3D(active), []);
+  const enterWorld = useCallback(() => {
+    setHasEnteredWorld(true);
+    if (!canvas) return;
+    try {
+      const lockRequest = canvas.requestPointerLock();
+      if (lockRequest && typeof lockRequest.catch === "function") void lockRequest.catch(() => {});
+    } catch {
+      // The game stays playable with WASD if the browser declines pointer lock.
+    }
+  }, [canvas]);
   const travelTo = useCallback((next: SceneSelection) => {
     setSelection(next);
     setTarget({ x: next.x, z: next.z, token: ++token.current });
@@ -239,7 +252,11 @@ function App() {
   }, [setPlayerPosition]);
 
   useEffect(() => {
-    const handleLock = () => setMouseLocked(Boolean(canvas && document.pointerLockElement === canvas));
+    const handleLock = () => {
+      const locked = Boolean(canvas && document.pointerLockElement === canvas);
+      setMouseLocked(locked);
+      if (!locked) setReticlePressed(false);
+    };
     const onKey = (event: KeyboardEvent) => {
       if (event.key.toLowerCase() === "m" && !(event.target instanceof HTMLInputElement)) setMapOpen((open) => !open);
       if (event.key === "Escape" && mapOpen) setMapOpen(false);
@@ -254,6 +271,19 @@ function App() {
   useEffect(() => {
     if (mapOpen && canvas && document.pointerLockElement === canvas) document.exitPointerLock();
   }, [canvas, mapOpen]);
+  useEffect(() => {
+    if (!mouseLocked) return;
+    const press = () => setReticlePressed(true);
+    const release = () => setReticlePressed(false);
+    window.addEventListener("mousedown", press);
+    window.addEventListener("mouseup", release);
+    window.addEventListener("blur", release);
+    return () => {
+      window.removeEventListener("mousedown", press);
+      window.removeEventListener("mouseup", release);
+      window.removeEventListener("blur", release);
+    };
+  }, [mouseLocked]);
 
   const currentTitle = selection?.name ?? "Rimuru City";
   const selectedMapId = selection?.kind === "place" ? selection.id : null;
@@ -266,22 +296,32 @@ function App() {
       <div className="top-location"><span className="live-dot" /><span><small>EXPLORING</small><strong>{currentTitle}</strong></span><i /> <span className="region-name">{currentLocationLabel}</span></div>
       <div className="top-actions">
         <button className="top-button atlas-button" onClick={() => setMapOpen(true)}><MapIcon size={16} /> <span>Atlas</span><kbd>M</kbd></button>
-        <button className={`top-button look-button ${mouseLocked ? "is-locked" : ""}`} onClick={() => mouseLocked ? document.exitPointerLock() : canvas?.requestPointerLock()} disabled={!canvas || !is3D} title={!is3D ? "Mouse look needs WebGL" : ""}>
-          <MousePointer2 size={15} /><span>{mouseLocked ? "Release look" : "Mouse look"}</span>
+        <button className={`top-button look-button ${mouseLocked ? "is-locked" : ""}`} onClick={() => mouseLocked ? document.exitPointerLock() : enterWorld()} disabled={!canvas || !is3D} title={!is3D ? "Mouse camera needs WebGL" : ""}>
+          <MousePointer2 size={15} /><span>{mouseLocked ? "Release camera" : hasEnteredWorld ? "Lock camera" : "Enter world"}</span>
         </button>
       </div>
     </header>
     <section className="world-frame" aria-label="Three dimensional Tempest world">
       {webglAvailable ? <Suspense fallback={<div className="scene-loading"><span className="loading-ring" /><strong>Building the Jura landscape</strong><small>Preparing terrain, forest, river, and city</small></div>}>
-        <WorldScene selectedId={selectedMapId} target={target} onSelect={onSceneSelect} onPosition={setPlayerPosition} onCanvasReady={onCanvasReady} onRendererMode={onRendererMode} controlsEnabled={!mapOpen} />
+        <WorldScene selectedId={selectedMapId} target={target} onSelect={onSceneSelect} onPosition={setPlayerPosition} onCanvasReady={onCanvasReady} onRendererMode={onRendererMode} controlsEnabled={!mapOpen && hasEnteredWorld} />
       </Suspense> : <WorldFallback onSelect={onSceneSelect} />}
       <div className="world-badge"><span className="badge-icon"><Compass size={16} /></span><div><small>CURRENT AREA</small><strong>{section}</strong></div></div>
-      {is3D && <div className="explore-hint" aria-label="W A S D move, left and right arrows turn, up and down arrows look, Mouse Look uses the mouse">
+      {is3D && hasEnteredWorld && <div className="explore-hint" aria-label="W A S D move, mouse orbit camera, scroll to zoom, arrow keys adjust the camera">
         <span className="keycap">W</span><span className="keycap">A</span><span className="keycap">S</span><span className="keycap">D</span><span className="hint-label">move</span>
-        <b /> <span className="keycap">←</span><span className="keycap">→</span><span className="hint-label">turn</span>
-        <b /> <span className="keycap">↑</span><span className="keycap">↓</span><span className="hint-label">look</span>
-        <b /> <span className="hint-label">Mouse Look also turns</span>
+        <b /> <span className="hint-label">Mouse: orbit</span>
+        <b /> <span className="hint-label">↑↓: tilt</span>
+        <b /> <span className="hint-label">Wheel: zoom</span>
       </div>}
+      {is3D && !hasEnteredWorld && <div className="enter-world-overlay">
+        <div className="enter-world-card">
+          <span className="enter-world-eyebrow">JURA · TEMPEST</span>
+          <h1>Step into the forest</h1>
+          <p>Explore from behind your traveler. Your mouse will lock to the camera when you enter.</p>
+          <button className="enter-world-button" onClick={enterWorld}><MousePointer2 size={17} /> Enter world</button>
+          <small>Click to capture the camera · Esc releases it</small>
+        </div>
+      </div>}
+      {mouseLocked && <AimReticle pressed={reticlePressed} />}
       <div className="mini-coordinates"><Crosshair size={13} /><span>{Math.round(position.x * 10) / 10}, {Math.round(position.z * 10) / 10}</span></div>
       <button className="open-atlas-fab" aria-label="Open regional atlas" onClick={() => setMapOpen(true)}><MapIcon size={18} /><span>OPEN ATLAS</span></button>
 
@@ -294,7 +334,7 @@ function App() {
         {selection.facts && <div className="inspect-facts">{selection.facts.map((fact) => <span key={fact}>{fact}</span>)}</div>}
         <button className="inspect-travel" onClick={() => travelTo(selection)}><Crosshair size={15} /> {is3D ? "Focus here in 3D" : "Set as current map location"}</button>
       </aside>}
-      {mouseLocked && <div className="locked-toast">Mouse look is active <span>Esc to release</span></div>}
+      {mouseLocked && <div className="locked-toast">Camera locked <span>Esc to release</span></div>}
     </section>
     <footer className="bottom-bar">
       <span className="footer-brand">JURA · TEMPEST</span>

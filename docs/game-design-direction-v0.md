@@ -4,14 +4,14 @@
 
 ## Player promise
 
-Open the browser and feel present in the Jura region. Walk out of Rimuru City into the forest, follow the Great Ameld River toward Lake Siss, look up at the mountain ridges, and use the regional atlas to jump to other mapped places.
+Open the browser and feel present in the Jura region. Enter into an over-the-shoulder view of a small capsule traveler, walk from Rimuru City into the forest, follow the Great Ameld River toward Lake Siss, look up at the mountain ridges, and use the regional atlas to jump to other mapped places.
 
 ## Core interaction loop
 
 ```text
 Arrive in Rimuru City
         ↓
-Walk with WASD; use arrow keys or Mouse Look to turn and look
+Enter once to capture the mouse, then move with WASD and orbit the camera with the mouse
         ↓
 Notice terrain, landmarks, buildings, and residents
         ↓
@@ -33,7 +33,9 @@ There is no resource loop, settlement management, combat, reincarnation roll, of
 
 ## Navigation and accessibility
 
-- WASD walks; left/right arrows turn and up/down arrows look vertically. Mouse Look is an optional pointer-lock control; Escape releases it.
+- WASD moves the capsule traveler; mouse movement turns the traveler and orbits an elevated over-the-shoulder camera. Left/right arrows turn, up/down arrows tilt, and the wheel zooms while pointer-locked.
+- A single SVG reticle stays fixed on the camera aim point, to the right of the offset traveler, and briefly shrinks when clicked.
+- The **Enter world** click starts pointer lock because browsers require a user gesture; Escape releases it and the top button can relock it.
 - Atlas shortcut **M**, visible button, zoom controls, drag panning, searchable place list, and click-to-spawn on named and unnamed map sections.
 - Map markers are keyboard focusable; the location list provides a non-canvas navigation path.
 - Cards use normal HTML text and controls so they stay readable when the 3D scene moves.
@@ -44,7 +46,7 @@ There is no resource loop, settlement management, combat, reincarnation roll, of
 - The map shows all source anchors at their recorded relative positions.
 - A marker click spawns at that marker; a blank-area click spawns at that point.
 - Drag and wheel zoom do not trigger accidental spawns.
-- WASD moves the camera across terrain; arrow keys rotate the view and pointer lock provides optional mouse look.
-- Nearby trees and buildings read at human scale from a 1.7 m eye-height camera.
+- WASD moves the traveler across terrain; mouse movement follows the traveler with a high third-person camera.
+- The rounded avatar and nearby trees and buildings read at human scale.
 - City landmarks, resident cards, forest, lake, and mountains are readable and recognizable as separate places.
 - The browser does not render a blank screen when WebGL cannot initialize.

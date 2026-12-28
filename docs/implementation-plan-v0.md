@@ -5,7 +5,7 @@
 ## Current implementation
 
 - React + TypeScript + Vite application shell.
-- React Three Fiber / Three.js world renderer with first-person WASD movement, arrow-key camera turning and pitch, optional pointer-lock mouse look, a detailed terrain mesh, instanced Jura forest, river, Lake Siss, mountain ranges, Tempest building cluster, city residents, and map markers.
+- React Three Fiber / Three.js world renderer with an elevated third-person follow camera, a smooth capsule traveler, WASD movement, pointer-locked mouse orbit, keyboard camera controls, a single-SVG reticle, a detailed terrain mesh, instanced Jura forest, river, Lake Siss, mountain ranges, Tempest building cluster, city residents, and map markers.
 - Terrain now uses smooth multi-scale procedural relief, elevation and slope shading, subtle tiled ground grain, directional sunlight, and local shadows. Atlas placements stay fixed while the walkable scale gives the city, forests, and travel distances more room.
 - City buildings and forest trees have been enlarged to read above a 1.7 m eye-height camera.
 - 31 reference-map anchors share one source pixel coordinate space in both the atlas and 3D world.
@@ -45,10 +45,10 @@
 
 Repeat these manual browser checks after scene and control changes:
 
-1. Start in Rimuru City; walk with WASD, turn with left/right arrows, and look up/down with up/down arrows.
-2. Enter Mouse Look, rotate, release with Escape, and confirm the pointer can use the UI again.
-3. Click the city hall and a resident; verify the correct identity/building card appears and closes cleanly.
-4. Open the atlas, select Lake Siss, the Sealed Cave, and a distant capital; verify each spawns at its mapped coordinate.
+1. Enter Rimuru City and verify the pointer locks, the reticle appears, and the traveler stays visible in the elevated follow view.
+2. Move with WASD, orbit with the mouse, adjust the camera with the arrow keys, zoom with the wheel, and release pointer lock with Escape.
+3. Click the reticle and verify it contracts without losing camera alignment; click the city hall and a resident to inspect their cards.
+4. Open the atlas, select Lake Siss, the Sealed Cave, and a distant capital; verify the traveler and camera follow the new position.
 5. Click blank map land, pan, zoom in and out, and use the search list; confirm a drag never triggers a spawn.
 6. Resize to mobile, test all map controls and cards, and confirm WebGL failure leaves a usable fallback.
 
