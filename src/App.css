@@ -63,7 +63,7 @@
 .world-badge strong { color: #fff; font-family: "Marcellus", Georgia, serif; font-size: 13px; font-weight: 400; }
 .explore-hint { position: absolute; bottom: 18px; left: 19px; display: flex; align-items: center; gap: 5px; max-width: calc(100% - 40px); padding: 8px 10px; border: 1px solid rgba(230, 242, 235, .25); border-radius: 6px; color: #dce7df; background: rgba(17, 29, 29, .74); box-shadow: 0 4px 14px rgba(10, 22, 20, .15); backdrop-filter: blur(8px); font-size: 9px; pointer-events: none; }
 .keycap { display: grid; width: 18px; height: 18px; place-items: center; border: 1px solid rgba(228, 240, 230, .24); border-radius: 3px; color: #e8f1e9; background: rgba(255, 255, 255, .09); font-size: 8px; font-weight: 700; }
-.explore-hint > span:nth-of-type(5) { margin-left: 3px; color: #a7c2b7; }
+.explore-hint .hint-label { margin-left: 3px; color: #a7c2b7; white-space: nowrap; }
 .explore-hint b { width: 1px; height: 15px; margin: 0 5px; background: rgba(228, 240, 230, .2); }
 .explore-hint > span:last-child { color: #a7c2b7; }
 .mini-coordinates { position: absolute; top: 18px; right: 19px; display: flex; align-items: center; gap: 7px; padding: 8px 10px; border: 1px solid rgba(230, 242, 235, .24); border-radius: 5px; color: #d9ebe1; background: rgba(17, 29, 29, .64); backdrop-filter: blur(8px); font-size: 9px; font-variant-numeric: tabular-nums; pointer-events: none; }

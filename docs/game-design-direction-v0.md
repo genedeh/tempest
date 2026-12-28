@@ -11,7 +11,7 @@ Open the browser and feel present in the Jura region. Walk out of Rimuru City in
 ```text
 Arrive in Rimuru City
         ↓
-Walk with WASD and look with pointer lock
+Walk with WASD; use arrow keys or Mouse Look to turn and look
         ↓
 Notice terrain, landmarks, buildings, and residents
         ↓
@@ -33,7 +33,7 @@ There is no resource loop, settlement management, combat, reincarnation roll, of
 
 ## Navigation and accessibility
 
-- WASD and arrow-key walking; pointer lock is an explicit button and Escape releases it.
+- WASD walks; left/right arrows turn and up/down arrows look vertically. Mouse Look is an optional pointer-lock control; Escape releases it.
 - Atlas shortcut **M**, visible button, zoom controls, drag panning, searchable place list, and click-to-spawn on named and unnamed map sections.
 - Map markers are keyboard focusable; the location list provides a non-canvas navigation path.
 - Cards use normal HTML text and controls so they stay readable when the 3D scene moves.
@@ -44,6 +44,7 @@ There is no resource loop, settlement management, combat, reincarnation roll, of
 - The map shows all source anchors at their recorded relative positions.
 - A marker click spawns at that marker; a blank-area click spawns at that point.
 - Drag and wheel zoom do not trigger accidental spawns.
-- WASD moves the camera across terrain; pointer lock turns the view and Escape releases it.
+- WASD moves the camera across terrain; arrow keys rotate the view and pointer lock provides optional mouse look.
+- Nearby trees and buildings read at human scale from a 1.7 m eye-height camera.
 - City landmarks, resident cards, forest, lake, and mountains are readable and recognizable as separate places.
 - The browser does not render a blank screen when WebGL cannot initialize.

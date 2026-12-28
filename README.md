@@ -1,6 +1,6 @@
 # Tempest — World Explorer
 
-A browser based, first person walk through a source informed reconstruction of the Jura-Tempest region. The playable view is a real Three.js world: forest canopy, rough terrain, a river and Lake Siss, mountain ridges, and a compact low-poly interpretation of Rimuru City.
+A browser based, first person walk through a source informed reconstruction of the Jura-Tempest region. The playable view is a Three.js world with rolling terrain, textured ground, forest canopy, river, Lake Siss, mountain ridges, and a human-scaled interpretation of Rimuru City.
 
 ## Run locally
 
@@ -13,7 +13,9 @@ The 3D view needs WebGL. If WebGL is unavailable, the app shows an illustrated l
 
 ## Controls
 
-- **WASD** or arrow keys: walk
+- **WASD**: walk
+- **← / →**: turn the camera
+- **↑ / ↓**: look up and down
 - **Mouse Look**: click to capture the pointer; move the mouse to look; press **Esc** to release
 - **Atlas** or **M**: open the regional map
 - **Atlas map**: click a named marker or a map section to spawn at its coordinate; drag to pan; use the wheel or zoom buttons to change scale

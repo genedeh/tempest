@@ -2,7 +2,7 @@
 
 ## Visual target
 
-A colorful, low-poly 3D diorama that a player can enter and walk through. The shape language is chunky and legible: stepped forest canopies, faceted mountain peaks, broad calm water, compact timber and stone buildings, and clear elevation changes. Keep silhouettes and place markers readable from both close range and the atlas scale.
+A naturalistic, stylized 3D landscape that feels human-scaled when explored from the ground. Use rolling terrain with continuous shading, visible soil and grass grain, varied tree silhouettes, layered mountain ridges, and architecture with believable height beside a 1.7 m player camera. Keep the world readable and lightweight enough for a browser; the goal is a convincing game environment rather than a photoreal scan.
 
 The user's references set the qualities: bright green island-city terrain, friendly outdoor exploration, dense but readable small settlements, and a clean dark game interface. The light-novel art remains a lore reference only. World meshes and UI illustrations are original geometry; character art and copyrighted page imagery are not copied.
 
@@ -10,23 +10,23 @@ The user's references set the qualities: bright green island-city terrain, frien
 
 | Use | Color direction |
 |---|---|
-| Jura canopy | layered forest greens with several low-poly leaf tones |
-| Open ground | sage and moss green, with warmer grass in the south |
-| Water | bright teal and cyan, with subdued reflective material |
-| City | pale timber, warm roof tile, dark stone, a few turquoise accents |
-| Mountains | muted gray-green rock; pale caps only on high northern peaks |
+| Jura canopy | varied natural greens, overlapping crowns, dark trunks, and soft sunlight |
+| Open ground | subdued sage, moss, and dry-grass tones with fine procedural surface grain |
+| Water | cool blue-green water, quiet highlights, and a distinct shoreline |
+| City | weathered timber, stone foundations, varied roof tones, and human-scale doors and streets |
+| Mountains | layered gray-green rock, smooth relief, and pale high-elevation caps |
 | Interface | near-black charcoal surfaces, cool white text, teal focus, gold map pins |
 
-Avoid photorealism, screen-filling fog, heavy bloom, dense grass simulation, and high-frequency surface noise. The app should feel illustrated through geometry and color blocks, while its UI stays crisp, separate, and easy to read.
+Avoid noisy photogrammetry, screen-filling fog, heavy bloom, and expensive grass simulation. The terrain should have natural variation without shimmering noise; its UI stays crisp, separate, and easy to read.
 
 ## Composition
 
-- First person at human height for walking; keep the horizon visible and nearby objects large enough to read.
-- City buildings use modular wall, roof, door, and window shapes. The main civic hall and gates get a slightly larger silhouette.
-- Forest is built from instanced trunk and faceted crown geometry so broad areas feel wooded without one draw call per tree.
+- First person at human eye height; tree canopies and buildings should clearly tower above the player.
+- City buildings use modular wall, roof, door, and window shapes at believable human scale. The main civic hall and gates get larger silhouettes.
+- Forest uses instanced trunks and clustered crowns so broad areas feel wooded without one draw call per tree.
 - Lake Siss has a distinct cyan water plane, marsh-colored bank, and nearby limestone/cave cues.
 - Region pins remain small in the 3D view; use the atlas and HTML cards for names and full descriptions.
-- Use simple sun and hemisphere lighting. Avoid real-time shadow maps in the first pass; keep the color palette stable across hardware.
+- Use warm directional sunlight, soft ambient fill, restrained fog, and real-time shadows around the local exploration area.
 
 ## Interface
 

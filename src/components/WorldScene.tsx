@@ -1,7 +1,7 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Component, Suspense, useCallback, useEffect, useMemo, useRef, type MutableRefObject, type ReactNode } from "react";
 import * as THREE from "three";
-import { MAP_HEIGHT, MAP_WIDTH, WORLD_PLACES, heightAt, mapToWorld, type WorldPlace } from "../worldData";
+import { MAP_HEIGHT, MAP_WIDTH, WORLD_PLACES, WORLD_SCALE, heightAt, mapToWorld, type WorldPlace } from "../worldData";
 import WorldFallback from "./WorldFallback";
 
 export interface TravelTarget {
@@ -34,8 +34,9 @@ export interface WorldSceneProps {
 const START = mapToWorld(1670, 1120);
 const CITY = START;
 const LAKE = mapToWorld(1835, 1100);
-const WORLD_HALF_X = MAP_WIDTH * 0.5 * 0.045;
-const WORLD_HALF_Z = MAP_HEIGHT * 0.5 * 0.045;
+const WORLD_UNIT_SCALE = WORLD_SCALE / 0.045;
+const WORLD_HALF_X = MAP_WIDTH * 0.5 * WORLD_SCALE;
+const WORLD_HALF_Z = MAP_HEIGHT * 0.5 * WORLD_SCALE;
 
 function seeded(seed: number) {
   let s = seed >>> 0;
@@ -49,12 +50,13 @@ function seeded(seed: number) {
 
 function Terrain() {
   const geometry = useMemo(() => {
-    const cols = 142;
-    const rows = 112;
+    const cols = 256;
+    const rows = 208;
     const width = WORLD_HALF_X * 2.1;
     const depth = WORLD_HALF_Z * 2.1;
     const positions = new Float32Array((cols + 1) * (rows + 1) * 3);
     const colors = new Float32Array((cols + 1) * (rows + 1) * 3);
+    const uvs = new Float32Array((cols + 1) * (rows + 1) * 2);
     const indices: number[] = [];
     const c = new THREE.Color();
     for (let row = 0; row <= rows; row += 1) {
@@ -66,11 +68,13 @@ function Terrain() {
         positions[index * 3] = x;
         positions[index * 3 + 1] = y;
         positions[index * 3 + 2] = z;
-        const forest = x > -8 && x < 31 && z > -21 && z < 21;
-        const barren = x < -27 && z > -26 && z < 20;
-        const snowy = z > 29 || (x > 34 && z > 15);
+        uvs[index * 2] = (col / cols) * 28;
+        uvs[index * 2 + 1] = (row / rows) * 22;
+        const forest = x > -8 * WORLD_UNIT_SCALE && x < 31 * WORLD_UNIT_SCALE && z > -21 * WORLD_UNIT_SCALE && z < 21 * WORLD_UNIT_SCALE;
+        const barren = x < -27 * WORLD_UNIT_SCALE && z > -26 * WORLD_UNIT_SCALE && z < 20 * WORLD_UNIT_SCALE;
+        const snowy = z > 29 * WORLD_UNIT_SCALE || (x > 34 * WORLD_UNIT_SCALE && z > 15 * WORLD_UNIT_SCALE);
         c.set(snowy ? "#a9c2bd" : barren ? "#a68d69" : forest ? "#557a4b" : "#84a868");
-        const variation = 0.94 + 0.05 * Math.sin(x * 0.7 + z * 0.31);
+        const variation = 0.94 + 0.05 * Math.sin(x * 0.22 + z * 0.11);
         colors[index * 3] = c.r * variation;
         colors[index * 3 + 1] = c.g * variation;
         colors[index * 3 + 2] = c.b * variation;
@@ -82,11 +86,48 @@ function Terrain() {
     const result = new THREE.BufferGeometry();
     result.setAttribute("position", new THREE.BufferAttribute(positions, 3));
     result.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+    result.setAttribute("uv", new THREE.BufferAttribute(uvs, 2));
     result.setIndex(indices);
     result.computeVertexNormals();
+    const normal = result.getAttribute("normal");
+    const color = result.getAttribute("color");
+    const rock = new THREE.Color("#77766e");
+    const snow = new THREE.Color("#d7ddd2");
+    for (let index = 0; index < normal.count; index += 1) {
+      const steepness = THREE.MathUtils.clamp((0.83 - normal.getY(index)) * 2.3, 0, 0.8);
+      c.fromBufferAttribute(color, index).lerp(rock, steepness);
+      const elevation = positions[index * 3 + 1];
+      if (elevation > 16) c.lerp(snow, THREE.MathUtils.clamp((elevation - 16) * 0.16, 0, 0.82));
+      color.setXYZ(index, c.r, c.g, c.b);
+    }
+    color.needsUpdate = true;
     return result;
   }, []);
-  return <mesh geometry={geometry} receiveShadow={false}><meshStandardMaterial vertexColors flatShading roughness={1} /></mesh>;
+  const texture = useMemo(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 256;
+    canvas.height = 256;
+    const context = canvas.getContext("2d");
+    if (!context) return null;
+    const pixels = context.createImageData(256, 256);
+    let state = 0x4f1bbcdc;
+    for (let index = 0; index < pixels.data.length; index += 4) {
+      state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+      const grain = 204 + (state & 31) + ((state >>> 8) & 7);
+      pixels.data[index] = grain;
+      pixels.data[index + 1] = grain;
+      pixels.data[index + 2] = grain;
+      pixels.data[index + 3] = 255;
+    }
+    context.putImageData(pixels, 0, 0);
+    const result = new THREE.CanvasTexture(canvas);
+    result.wrapS = THREE.RepeatWrapping;
+    result.wrapT = THREE.RepeatWrapping;
+    result.colorSpace = THREE.SRGBColorSpace;
+    result.anisotropy = 8;
+    return result;
+  }, []);
+  return <mesh geometry={geometry} receiveShadow><meshStandardMaterial map={texture ?? undefined} vertexColors roughness={0.96} /></mesh>;
 }
 
 function riverGeometry() {
@@ -105,7 +146,7 @@ function riverGeometry() {
     const tangent = new THREE.Vector2(after.x - before.x, after.z - before.z).normalize();
     const normal = new THREE.Vector2(-tangent.y, tangent.x);
     const taper = Math.min(1, 0.38 + Math.min(i, sampled.length - 1 - i) / 18);
-    const half = 0.72 * taper;
+    const half = 0.72 * WORLD_UNIT_SCALE * taper;
     const center = sampled[i];
     const aX = center.x + normal.x * half;
     const aZ = center.z + normal.y * half;
@@ -134,7 +175,7 @@ function riverGeometry() {
 function Waterways() {
   const river = useMemo(() => riverGeometry(), []);
   const lakeGeometry = useMemo(() => {
-    const shape = new THREE.CircleGeometry(4.35, 56);
+    const shape = new THREE.CircleGeometry(4.35 * WORLD_UNIT_SCALE, 56);
     shape.rotateX(-Math.PI / 2);
     return shape;
   }, []);
@@ -145,7 +186,7 @@ function Waterways() {
       <meshStandardMaterial color="#46c5d0" roughness={0.2} metalness={0.08} transparent opacity={0.9} />
     </mesh>
     <mesh rotation={[-Math.PI / 2, 0, 0]} position={[LAKE.x, lakeY - 0.04, LAKE.z]}>
-      <ringGeometry args={[4.2, 4.8, 56]} />
+      <ringGeometry args={[4.2 * WORLD_UNIT_SCALE, 4.8 * WORLD_UNIT_SCALE, 56]} />
       <meshStandardMaterial color="#8f9e72" roughness={1} side={THREE.DoubleSide} />
     </mesh>
   </group>;
@@ -154,54 +195,74 @@ function Waterways() {
 function Forest() {
   const trunk = useRef<THREE.InstancedMesh>(null);
   const crown = useRef<THREE.InstancedMesh>(null);
+  const crownLeft = useRef<THREE.InstancedMesh>(null);
+  const crownRight = useRef<THREE.InstancedMesh>(null);
   const treeData = useMemo(() => {
     const random = seeded(801243);
     const trees: Array<{ x: number; z: number; scale: number; color: string }> = [];
     let attempts = 0;
-    while (trees.length < 910 && attempts < 5000) {
+    while (trees.length < 1550 && attempts < 9000) {
       attempts += 1;
-      const x = -4 + (random() - 0.5) * 51;
-      const z = -1 + (random() - 0.5) * 44;
+      const x = (-4 + (random() - 0.5) * 51) * WORLD_UNIT_SCALE;
+      const z = (-1 + (random() - 0.5) * 44) * WORLD_UNIT_SCALE;
       const cityDistance = Math.hypot(x - CITY.x, z - CITY.z);
       const lakeDistance = Math.hypot(x - LAKE.x, z - LAKE.z);
-      if (cityDistance < 7.2 || lakeDistance < 5.8) continue;
-      if (x < -24 && random() < 0.86) continue;
-      if (z > 20 && random() < 0.5) continue;
-      if (Math.hypot(x - 14, z + 8) < 4.7) continue;
-      const scale = 0.7 + random() * 0.7;
+      if (cityDistance < 7.2 * WORLD_UNIT_SCALE || lakeDistance < 5.8 * WORLD_UNIT_SCALE) continue;
+      if (x < -24 * WORLD_UNIT_SCALE && random() < 0.86) continue;
+      if (z > 20 * WORLD_UNIT_SCALE && random() < 0.5) continue;
+      if (Math.hypot(x - 28, z + 16) < 9.4) continue;
+      const scale = 0.8 + random() * 0.62;
       const tones = ["#4e8655", "#578f5b", "#6c9e5e", "#47794f", "#83aa64"];
       trees.push({ x, z, scale, color: tones[Math.floor(random() * tones.length)] });
     }
     return trees;
   }, []);
-  const trunkGeometry = useMemo(() => new THREE.CylinderGeometry(0.075, 0.12, 0.86, 5), []);
-  const crownGeometry = useMemo(() => new THREE.DodecahedronGeometry(0.65, 0), []);
+  const trunkGeometry = useMemo(() => new THREE.CylinderGeometry(0.18, 0.32, 3.3, 8), []);
+  const crownGeometry = useMemo(() => new THREE.IcosahedronGeometry(1, 1), []);
 
   useEffect(() => {
-    if (!trunk.current || !crown.current) return;
+    if (!trunk.current || !crown.current || !crownLeft.current || !crownRight.current) return;
     const object = new THREE.Object3D();
     treeData.forEach((tree, index) => {
       const ground = heightAt(tree.x, tree.z);
-      object.position.set(tree.x, ground + 0.42 * tree.scale, tree.z);
+      object.position.set(tree.x, ground + 1.65 * tree.scale, tree.z);
       object.rotation.set(0, 0, 0);
       object.scale.set(tree.scale, tree.scale, tree.scale);
       object.updateMatrix();
       trunk.current?.setMatrixAt(index, object.matrix);
-      object.position.set(tree.x, ground + 1.22 * tree.scale, tree.z);
-      object.scale.set(tree.scale * 1.08, tree.scale * 1.18, tree.scale * 1.08);
-      object.rotation.set(0, (index % 5) * 0.4, 0);
+      object.position.set(tree.x, ground + 4.55 * tree.scale, tree.z);
+      object.scale.set(tree.scale * 1.55, tree.scale * 2.2, tree.scale * 1.55);
+      object.rotation.set(0, (index % 5) * 0.4, (index % 3 - 1) * 0.08);
       object.updateMatrix();
       crown.current?.setMatrixAt(index, object.matrix);
       crown.current?.setColorAt(index, new THREE.Color(tree.color));
+      object.position.set(tree.x - 0.95 * tree.scale, ground + 4.3 * tree.scale, tree.z + 0.12 * tree.scale);
+      object.scale.set(tree.scale * 1.08, tree.scale * 1.55, tree.scale * 1.1);
+      object.rotation.set(0, (index % 4) * 0.6, 0.04);
+      object.updateMatrix();
+      crownLeft.current?.setMatrixAt(index, object.matrix);
+      crownLeft.current?.setColorAt(index, new THREE.Color(tree.color).multiplyScalar(0.92));
+      object.position.set(tree.x + 0.94 * tree.scale, ground + 4.4 * tree.scale, tree.z - 0.1 * tree.scale);
+      object.scale.set(tree.scale * 1.12, tree.scale * 1.6, tree.scale * 1.12);
+      object.rotation.set(0, (index % 3) * 0.45, -0.06);
+      object.updateMatrix();
+      crownRight.current?.setMatrixAt(index, object.matrix);
+      crownRight.current?.setColorAt(index, new THREE.Color(tree.color).multiplyScalar(1.06));
     });
     trunk.current.instanceMatrix.needsUpdate = true;
     crown.current.instanceMatrix.needsUpdate = true;
+    crownLeft.current.instanceMatrix.needsUpdate = true;
+    crownRight.current.instanceMatrix.needsUpdate = true;
     if (crown.current.instanceColor) crown.current.instanceColor.needsUpdate = true;
+    if (crownLeft.current.instanceColor) crownLeft.current.instanceColor.needsUpdate = true;
+    if (crownRight.current.instanceColor) crownRight.current.instanceColor.needsUpdate = true;
   }, [treeData]);
 
   return <group>
-    <instancedMesh ref={trunk} args={[trunkGeometry, new THREE.MeshStandardMaterial({ color: "#78543a", roughness: 1, flatShading: true }), treeData.length]} />
-    <instancedMesh ref={crown} args={[crownGeometry, new THREE.MeshStandardMaterial({ color: "#5c945a", roughness: 1, flatShading: true }), treeData.length]} />
+    <instancedMesh ref={trunk} args={[trunkGeometry, new THREE.MeshStandardMaterial({ color: "#69513a", roughness: 0.95 }), treeData.length]} castShadow receiveShadow />
+    <instancedMesh ref={crown} args={[crownGeometry, new THREE.MeshStandardMaterial({ color: "#5c945a", roughness: 0.9 }), treeData.length]} castShadow receiveShadow />
+    <instancedMesh ref={crownLeft} args={[crownGeometry, new THREE.MeshStandardMaterial({ color: "#5c945a", roughness: 0.9 }), treeData.length]} castShadow receiveShadow />
+    <instancedMesh ref={crownRight} args={[crownGeometry, new THREE.MeshStandardMaterial({ color: "#5c945a", roughness: 0.9 }), treeData.length]} castShadow receiveShadow />
   </group>;
 }
 
@@ -250,27 +311,31 @@ const CITY_BUILDINGS: BuildingRecord[] = [
 
 function CityHouse({ item, index, onClick }: { item: BuildingRecord; index: number; onClick?: () => void }) {
   const [x, z] = item.offset;
-  const [width, depth] = item.size;
-  const position: [number, number, number] = [CITY.x + x, heightAt(CITY.x + x, CITY.z + z), CITY.z + z];
+  const width = item.size[0] * WORLD_UNIT_SCALE;
+  const depth = item.size[1] * WORLD_UNIT_SCALE;
+  const height = item.height * WORLD_UNIT_SCALE;
+  const placeX = CITY.x + x * WORLD_UNIT_SCALE;
+  const placeZ = CITY.z + z * WORLD_UNIT_SCALE;
+  const position: [number, number, number] = [placeX, heightAt(placeX, placeZ), placeZ];
   return <group position={position} onClick={onClick} onPointerOver={() => { document.body.style.cursor = onClick ? "pointer" : "default"; }} onPointerOut={() => { document.body.style.cursor = "default"; }}>
-    <mesh position={[0, item.height / 2, 0]} castShadow={false}>
-      <boxGeometry args={[width, item.height, depth]} />
-      <meshStandardMaterial color={item.color} roughness={0.9} flatShading />
+    <mesh position={[0, height / 2, 0]} castShadow receiveShadow>
+      <boxGeometry args={[width, height, depth]} />
+      <meshStandardMaterial color={item.color} roughness={0.9} />
     </mesh>
-    <mesh position={[0, item.height + 0.35, 0]} rotation={[0, Math.PI / 4 + index * 0.1, 0]} castShadow={false}>
-      <coneGeometry args={[Math.max(width, depth) * 0.75, 0.72, 4]} />
-      <meshStandardMaterial color={item.roof} roughness={0.87} flatShading />
+    <mesh position={[0, height + 0.35 * WORLD_UNIT_SCALE, 0]} rotation={[0, Math.PI / 4 + index * 0.1, 0]} castShadow receiveShadow>
+      <coneGeometry args={[Math.max(width, depth) * 0.75, 0.72 * WORLD_UNIT_SCALE, 4]} />
+      <meshStandardMaterial color={item.roof} roughness={0.87} />
     </mesh>
-    {item.id === "meeting-hall" && <mesh position={[0.92, item.height + 0.45, -0.62]}>
-      <boxGeometry args={[0.42, 1.6, 0.42]} />
+    {item.id === "meeting-hall" && <mesh position={[0.92 * WORLD_UNIT_SCALE, height + 0.45 * WORLD_UNIT_SCALE, -0.62 * WORLD_UNIT_SCALE]}>
+      <boxGeometry args={[0.42 * WORLD_UNIT_SCALE, 1.6 * WORLD_UNIT_SCALE, 0.42 * WORLD_UNIT_SCALE]} />
       <meshStandardMaterial color="#6a5144" roughness={1} />
     </mesh>}
-    {item.id === "smithy" && <mesh position={[0.48, item.height + 0.58, -0.4]}>
-      <cylinderGeometry args={[0.21, 0.25, 1.1, 6]} />
+    {item.id === "smithy" && <mesh position={[0.48 * WORLD_UNIT_SCALE, height + 0.58 * WORLD_UNIT_SCALE, -0.4 * WORLD_UNIT_SCALE]}>
+      <cylinderGeometry args={[0.21 * WORLD_UNIT_SCALE, 0.25 * WORLD_UNIT_SCALE, 1.1 * WORLD_UNIT_SCALE, 6]} />
       <meshStandardMaterial color="#504d4a" roughness={1} />
     </mesh>}
-    <mesh position={[0, 0.05, depth / 2 + 0.04]}>
-      <boxGeometry args={[width * 0.52, 0.08, 0.08]} />
+    <mesh position={[0, 0.05 * WORLD_UNIT_SCALE, depth / 2 + 0.04 * WORLD_UNIT_SCALE]}>
+      <boxGeometry args={[width * 0.52, 0.08 * WORLD_UNIT_SCALE, 0.08 * WORLD_UNIT_SCALE]} />
       <meshStandardMaterial color="#a8824c" roughness={1} />
     </mesh>
   </group>;
@@ -286,22 +351,23 @@ function City({ onSelect }: { onSelect: (selection: SceneSelection) => void }) {
     { x: -2.1, z: 0.1, w: 0.48, d: 11, rot: 0.65 },
     { x: 2.3, z: 0.1, w: 0.48, d: 11, rot: -0.62 },
   ], []);
+  const cityGround = heightAt(CITY.x, CITY.z);
   return <group>
-    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[CITY.x, heightAt(CITY.x, CITY.z) + 0.03, CITY.z]} receiveShadow={false}>
-      <circleGeometry args={[8.3, 48]} />
+    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[CITY.x, cityGround + 0.03, CITY.z]} receiveShadow>
+      <circleGeometry args={[8.3 * WORLD_UNIT_SCALE, 48]} />
       <meshStandardMaterial color="#72995c" roughness={1} />
     </mesh>
-    {paths.map((path, index) => <mesh key={index} position={[CITY.x + path.x, heightAt(CITY.x + path.x, CITY.z + path.z) + 0.08, CITY.z + path.z]} rotation={[-Math.PI / 2, 0, path.rot]}>
-      <planeGeometry args={[path.w, path.d]} />
+    {paths.map((path, index) => <mesh key={index} position={[CITY.x + path.x * WORLD_UNIT_SCALE, heightAt(CITY.x + path.x * WORLD_UNIT_SCALE, CITY.z + path.z * WORLD_UNIT_SCALE) + 0.08, CITY.z + path.z * WORLD_UNIT_SCALE]} rotation={[-Math.PI / 2, 0, path.rot]} receiveShadow>
+      <planeGeometry args={[path.w * WORLD_UNIT_SCALE, path.d * WORLD_UNIT_SCALE]} />
       <meshStandardMaterial color="#b5a27d" roughness={1} />
     </mesh>)}
     <mesh rotation={[-Math.PI / 2, 0, 0]} position={[CITY.x, heightAt(CITY.x, CITY.z) + 0.09, CITY.z]}>
-      <ringGeometry args={[6.2, 6.42, 64]} />
+      <ringGeometry args={[6.2 * WORLD_UNIT_SCALE, 6.42 * WORLD_UNIT_SCALE, 64]} />
       <meshStandardMaterial color="#9c8b69" roughness={1} side={THREE.DoubleSide} />
     </mesh>
     {CITY_BUILDINGS.map((building, index) => <CityHouse key={building.id} item={building} index={index} onClick={() => onSelect({
       kind: "building", id: building.id, name: building.name, region: building.type,
-      blurb: building.description, x: CITY.x + building.offset[0], z: CITY.z + building.offset[1],
+      blurb: building.description, x: CITY.x + building.offset[0] * WORLD_UNIT_SCALE, z: CITY.z + building.offset[1] * WORLD_UNIT_SCALE,
       facts: [building.type, "Rimuru City", "Tap the atlas to travel elsewhere"],
     })} />)}
     {Array.from({ length: 21 }, (_, index) => {
@@ -313,18 +379,20 @@ function City({ onSelect }: { onSelect: (selection: SceneSelection) => void }) {
       const item: BuildingRecord = { id, name: `Riverside Home ${String(index + 1).padStart(2, "0")}`, type: "Residence", description: "A compact timber home in the growing capital of Tempest.", offset: [x, z], size: [1 + (index % 3) * 0.15, 0.9 + (index % 2) * 0.2], color: index % 2 ? "#d6c29a" : "#c7b28a", roof: index % 3 ? "#956046" : "#5f7868", height: 1.05 + (index % 3) * 0.18 };
       return <CityHouse key={id} item={item} index={index} />;
     })}
-    {trees.map(([x, z], index) => <SimpleTree key={index} x={CITY.x + x} z={CITY.z + z} scale={0.9 + (index % 3) * 0.16} />)}
-    <CityNpc x={CITY.x - 1.6} z={CITY.z + 2.7} color="#567d53" onClick={() => onSelect({ kind: "npc", id: "rigurd", name: "Rigurd", region: "Goblin chief", blurb: "One of Tempest's early community leaders, helping organize the goblin settlement as it grows into a city.", x: CITY.x - 1.6, z: CITY.z + 2.7, facts: ["Hobgoblin", "Community leader", "Jura-Tempest"] })} />
-    <CityNpc x={CITY.x + 1.2} z={CITY.z + 3.2} color="#bd7784" onClick={() => onSelect({ kind: "npc", id: "shuna", name: "Shuna", region: "Ogre princess", blurb: "A skilled craftswoman and member of Rimuru's early inner circle, often associated with the city's domestic arts and design.", x: CITY.x + 1.2, z: CITY.z + 3.2, facts: ["Ogre / kijin", "Craft and civic life", "Jura-Tempest"] })} />
-    <CityNpc x={CITY.x + 3.9} z={CITY.z - 0.8} color="#8d7657" onClick={() => onSelect({ kind: "npc", id: "kaijin", name: "Kaijin", region: "Dwarf artisan", blurb: "A veteran dwarf craftsman whose technical knowledge helps establish workshops and skilled trades in Tempest.", x: CITY.x + 3.9, z: CITY.z - 0.8, facts: ["Dwarf", "Smith and artisan", "Jura-Tempest"] })} />
+    {trees.map(([x, z], index) => <SimpleTree key={index} x={CITY.x + x * WORLD_UNIT_SCALE} z={CITY.z + z * WORLD_UNIT_SCALE} scale={0.92 + (index % 3) * 0.17} />)}
+    <CityNpc x={CITY.x - 1.6 * WORLD_UNIT_SCALE} z={CITY.z + 2.7 * WORLD_UNIT_SCALE} color="#567d53" onClick={() => onSelect({ kind: "npc", id: "rigurd", name: "Rigurd", region: "Goblin chief", blurb: "One of Tempest's early community leaders, helping organize the goblin settlement as it grows into a city.", x: CITY.x - 1.6 * WORLD_UNIT_SCALE, z: CITY.z + 2.7 * WORLD_UNIT_SCALE, facts: ["Hobgoblin", "Community leader", "Jura-Tempest"] })} />
+    <CityNpc x={CITY.x + 1.2 * WORLD_UNIT_SCALE} z={CITY.z + 3.2 * WORLD_UNIT_SCALE} color="#bd7784" onClick={() => onSelect({ kind: "npc", id: "shuna", name: "Shuna", region: "Ogre princess", blurb: "A skilled craftswoman and member of Rimuru's early inner circle, often associated with the city's domestic arts and design.", x: CITY.x + 1.2 * WORLD_UNIT_SCALE, z: CITY.z + 3.2 * WORLD_UNIT_SCALE, facts: ["Ogre / kijin", "Craft and civic life", "Jura-Tempest"] })} />
+    <CityNpc x={CITY.x + 3.9 * WORLD_UNIT_SCALE} z={CITY.z - 0.8 * WORLD_UNIT_SCALE} color="#8d7657" onClick={() => onSelect({ kind: "npc", id: "kaijin", name: "Kaijin", region: "Dwarf artisan", blurb: "A veteran dwarf craftsman whose technical knowledge helps establish workshops and skilled trades in Tempest.", x: CITY.x + 3.9 * WORLD_UNIT_SCALE, z: CITY.z - 0.8 * WORLD_UNIT_SCALE, facts: ["Dwarf", "Smith and artisan", "Jura-Tempest"] })} />
   </group>;
 }
 
 function SimpleTree({ x, z, scale }: { x: number; z: number; scale: number }) {
   const ground = heightAt(x, z);
   return <group position={[x, ground, z]} scale={scale}>
-    <mesh position={[0, 0.45, 0]}><cylinderGeometry args={[0.11, 0.16, 0.9, 5]} /><meshStandardMaterial color="#77523c" roughness={1} /></mesh>
-    <mesh position={[0, 1.15, 0]}><dodecahedronGeometry args={[0.75, 0]} /><meshStandardMaterial color="#558451" flatShading roughness={1} /></mesh>
+    <mesh position={[0, 1.65, 0]} castShadow receiveShadow><cylinderGeometry args={[0.18, 0.31, 3.3, 8]} /><meshStandardMaterial color="#69513a" roughness={0.95} /></mesh>
+    <mesh position={[-0.72, 4.25, 0]} castShadow receiveShadow><icosahedronGeometry args={[1.2, 1]} /><meshStandardMaterial color="#4f8250" roughness={0.9} /></mesh>
+    <mesh position={[0.78, 4.32, -0.12]} castShadow receiveShadow><icosahedronGeometry args={[1.25, 1]} /><meshStandardMaterial color="#609357" roughness={0.9} /></mesh>
+    <mesh position={[0, 4.65, 0.1]} castShadow receiveShadow><icosahedronGeometry args={[1.45, 1]} /><meshStandardMaterial color="#568b50" roughness={0.9} /></mesh>
   </group>;
 }
 
@@ -359,6 +427,8 @@ function PlayerControls({ target, onPosition, enabled }: { target: TravelTarget 
   const lastPositionReport = useRef(0);
   const targetToken = useRef(0);
   const pitch = useRef(-0.08);
+  const turnRate = 1.8;
+  const lookRate = 1.25;
   useEffect(() => {
     camera.position.set(START.x, heightAt(START.x, START.z) + 1.72, START.z - 3.2);
     // oxlint-disable-next-line react/immutability -- R3F camera transforms are mutable engine state controlled by this component.
@@ -408,16 +478,27 @@ function PlayerControls({ target, onPosition, enabled }: { target: TravelTarget 
   }, [camera, onPosition, target]);
   useFrame((_, delta) => {
     const pressed = keys.current;
-    let forward = Number(pressed.has("w") || pressed.has("arrowup")) - Number(pressed.has("s") || pressed.has("arrowdown"));
-    let right = Number(pressed.has("d") || pressed.has("arrowright")) - Number(pressed.has("a") || pressed.has("arrowleft"));
-    if (!enabled || (forward === 0 && right === 0)) return;
+    if (!enabled) return;
+    const step = Math.min(delta, 0.05);
+    const turn = Number(pressed.has("arrowleft")) - Number(pressed.has("arrowright"));
+    const look = Number(pressed.has("arrowup")) - Number(pressed.has("arrowdown"));
+    // oxlint-disable-next-line react/immutability -- R3F camera transforms are mutable engine state controlled by this component.
+    if (turn !== 0) camera.rotation.y += turn * turnRate * step;
+    if (look !== 0) {
+      pitch.current = THREE.MathUtils.clamp(pitch.current - look * lookRate * step, -1.25, 1.25);
+      // oxlint-disable-next-line react/immutability -- R3F camera transforms are mutable engine state controlled by this component.
+      camera.rotation.x = pitch.current;
+    }
+    let forward = Number(pressed.has("w")) - Number(pressed.has("s"));
+    let right = Number(pressed.has("d")) - Number(pressed.has("a"));
+    if (forward === 0 && right === 0) return;
     const magnitude = Math.hypot(forward, right) || 1;
     forward /= magnitude;
     right /= magnitude;
     const speed = 7.4;
     const yaw = camera.rotation.y;
-    const dx = (-Math.sin(yaw) * forward + Math.cos(yaw) * right) * speed * Math.min(delta, 0.05);
-    const dz = (-Math.cos(yaw) * forward - Math.sin(yaw) * right) * speed * Math.min(delta, 0.05);
+    const dx = (-Math.sin(yaw) * forward + Math.cos(yaw) * right) * speed * step;
+    const dz = (-Math.cos(yaw) * forward - Math.sin(yaw) * right) * speed * step;
     const nextX = THREE.MathUtils.clamp(camera.position.x + dx, -WORLD_HALF_X * 0.98, WORLD_HALF_X * 0.98);
     const nextZ = THREE.MathUtils.clamp(camera.position.z + dz, -WORLD_HALF_Z * 0.98, WORLD_HALF_Z * 0.98);
     // oxlint-disable-next-line react/immutability -- camera movement is the intended first-person control loop.
@@ -442,16 +523,29 @@ function SceneContents({ props, canvasRef }: { props: WorldSceneProps; canvasRef
     return () => { canvasRef.current = null; };
   }, [canvasRef, gl, onCanvasReady]);
   return <>
-    <color attach="background" args={["#8ec7cf"]} />
-    <fog attach="fog" args={["#a2c8c2", 78, 158]} />
-    <hemisphereLight args={["#e9f6eb", "#657b50", 1.45]} />
-    <directionalLight position={[-35, 48, 22]} intensity={2.0} color="#fff0d2" />
+    <color attach="background" args={["#a9c6c6"]} />
+    <fog attach="fog" args={["#a9c6c6", 190, 480]} />
+    <hemisphereLight args={["#eef4ec", "#62604e", 1.1]} />
+    <directionalLight
+      position={[-58, 82, 44]}
+      intensity={2.4}
+      color="#fff0d2"
+      castShadow
+      shadow-mapSize-width={2048}
+      shadow-mapSize-height={2048}
+      shadow-camera-left={-115}
+      shadow-camera-right={115}
+      shadow-camera-top={90}
+      shadow-camera-bottom={-90}
+      shadow-camera-far={300}
+      shadow-bias={-0.00025}
+    />
     <Terrain />
     <Waterways />
     <Forest />
-    <MountainRange center={[12.6, -7.3]} count={19} radius={8.1} height={4.6} color="#737a6b" />
-    <MountainRange center={[38.5, 17.1]} count={22} radius={11} height={7.2} color="#788274" />
-    <MountainRange center={[18, 24]} count={28} radius={18} height={5.0} color="#77816f" />
+    <MountainRange center={[12.6 * WORLD_UNIT_SCALE, -7.3 * WORLD_UNIT_SCALE]} count={19} radius={8.1 * WORLD_UNIT_SCALE} height={7.5} color="#737a6b" />
+    <MountainRange center={[38.5 * WORLD_UNIT_SCALE, 17.1 * WORLD_UNIT_SCALE]} count={22} radius={11 * WORLD_UNIT_SCALE} height={11.5} color="#788274" />
+    <MountainRange center={[18 * WORLD_UNIT_SCALE, 24 * WORLD_UNIT_SCALE]} count={28} radius={18 * WORLD_UNIT_SCALE} height={8.5} color="#77816f" />
     <City onSelect={props.onSelect} />
     {WORLD_PLACES.map((place) => <PlaceMarker key={place.id} place={place} selected={place.id === props.selectedId} onClick={() => props.onSelect({
       kind: "place", id: place.id, name: place.name, region: place.region, blurb: place.blurb, x: place.x, z: place.z,
@@ -484,9 +578,10 @@ export function WorldScene(props: WorldSceneProps) {
   const fallback = useMemo(() => <WorldFallback onSelect={props.onSelect} />, [props.onSelect]);
   return <WebGLErrorBoundary fallback={fallback} onFail={failed}>
     <Canvas
-      camera={{ position: [START.x, 2.2, START.z - 3.2], fov: 68, near: 0.1, far: 220 }}
+      camera={{ position: [START.x, 2.2, START.z - 3.2], fov: 68, near: 0.1, far: 650 }}
       dpr={[1, 1.5]}
       gl={{ antialias: true, alpha: false, powerPreference: "high-performance" }}
+      shadows
       onCreated={({ gl }) => { props.onCanvasReady(gl.domElement); props.onRendererMode(true); }}
     >
       <Suspense fallback={null}>

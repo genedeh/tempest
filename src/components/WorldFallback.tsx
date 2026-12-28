@@ -1,5 +1,5 @@
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
-import { MAP_HEIGHT, MAP_WIDTH, WORLD_PLACES, mapToWorld, type WorldPlace } from "../worldData";
+import { WORLD_PLACES, mapToWorld, worldToMap, type WorldPlace } from "../worldData";
 import type { WorldSceneProps } from "./WorldScene";
 
 const CITY = mapToWorld(1670, 1120);
@@ -20,9 +20,10 @@ export default function WorldFallback(props: Pick<WorldSceneProps, "onSelect">) 
     .filter((place): place is WorldPlace => Boolean(place));
   const project = (place: WorldPlace) => {
     const bounds = { minX: 1490, maxX: 1900, minY: 1010, maxY: 1220 };
+    const mapPoint = worldToMap(place.x, place.z);
     return {
-      x: 250 + ((place.x / 0.045 + MAP_WIDTH / 2 - bounds.minX) / (bounds.maxX - bounds.minX)) * 800,
-      y: 390 + ((-place.z / 0.045 + MAP_HEIGHT / 2 - bounds.minY) / (bounds.maxY - bounds.minY)) * 260,
+      x: 250 + ((mapPoint.x - bounds.minX) / (bounds.maxX - bounds.minX)) * 800,
+      y: 390 + ((mapPoint.y - bounds.minY) / (bounds.maxY - bounds.minY)) * 260,
     };
   };
   return <div className="world-fallback">

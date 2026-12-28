@@ -168,8 +168,9 @@ function AtlasMap({ onChoose, onClose, playerPosition, selectedMapId }: { onChoo
             <path d={`M ${marker.x - 30} ${marker.y} L ${marker.x + 30} ${marker.y} M ${marker.x} ${marker.y - 30} L ${marker.x} ${marker.y + 30}`} stroke="#94e4e6" strokeWidth="9" opacity=".9" pointerEvents="none" />
             <circle cx={marker.x} cy={marker.y} r="24" fill="#2bd0d1" fillOpacity=".2" stroke="#c4ffff" strokeWidth="9" pointerEvents="none" />
             {WORLD_PLACES.map((place) => {
-              const mapX = (place.x / 0.045) + MAP_WIDTH / 2;
-              const mapY = MAP_HEIGHT / 2 - place.z / 0.045;
+              const mapPoint = worldToMap(place.x, place.z);
+              const mapX = mapPoint.x;
+              const mapY = mapPoint.y;
               const isSelected = place.id === selectedMapId;
               return <g key={place.id}>
                 <g data-map-marker="true" data-place-id={place.id} className={`atlas-marker atlas-marker-${place.kind} ${isSelected ? "atlas-marker-selected" : ""}`} role="button" tabIndex={0} aria-label={`${place.name}, ${place.kind}, ${place.region}. Select and spawn here.`} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); choosePlace(place); } }}>
@@ -275,7 +276,12 @@ function App() {
         <WorldScene selectedId={selectedMapId} target={target} onSelect={onSceneSelect} onPosition={setPlayerPosition} onCanvasReady={onCanvasReady} onRendererMode={onRendererMode} controlsEnabled={!mapOpen} />
       </Suspense> : <WorldFallback onSelect={onSceneSelect} />}
       <div className="world-badge"><span className="badge-icon"><Compass size={16} /></span><div><small>CURRENT AREA</small><strong>{section}</strong></div></div>
-      {is3D && <div className="explore-hint"><span className="keycap">W</span><span className="keycap">A</span><span className="keycap">S</span><span className="keycap">D</span><span>move</span><b /> <span>click Mouse Look, then move mouse to turn</span></div>}
+      {is3D && <div className="explore-hint" aria-label="W A S D move, left and right arrows turn, up and down arrows look, Mouse Look uses the mouse">
+        <span className="keycap">W</span><span className="keycap">A</span><span className="keycap">S</span><span className="keycap">D</span><span className="hint-label">move</span>
+        <b /> <span className="keycap">←</span><span className="keycap">→</span><span className="hint-label">turn</span>
+        <b /> <span className="keycap">↑</span><span className="keycap">↓</span><span className="hint-label">look</span>
+        <b /> <span className="hint-label">Mouse Look also turns</span>
+      </div>}
       <div className="mini-coordinates"><Crosshair size={13} /><span>{Math.round(position.x * 10) / 10}, {Math.round(position.z * 10) / 10}</span></div>
       <button className="open-atlas-fab" aria-label="Open regional atlas" onClick={() => setMapOpen(true)}><MapIcon size={18} /><span>OPEN ATLAS</span></button>
 

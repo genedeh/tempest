@@ -5,7 +5,9 @@
  */
 export const MAP_WIDTH = 2641;
 export const MAP_HEIGHT = 2035;
-export const WORLD_SCALE = 0.045;
+// 9 cm per atlas pixel keeps the named places in their source-map positions
+// while giving the walkable region room for human-scale towns and terrain.
+export const WORLD_SCALE = 0.09;
 
 export type PlaceKind = "capital" | "settlement" | "landmark";
 
@@ -77,16 +79,38 @@ export function worldToMap(x: number, z: number) {
   };
 }
 
+function lattice(x: number, z: number) {
+  const value = Math.sin(x * 127.1 + z * 311.7) * 43758.5453123;
+  return value - Math.floor(value);
+}
+
+function valueNoise(x: number, z: number) {
+  const x0 = Math.floor(x);
+  const z0 = Math.floor(z);
+  const tx = x - x0;
+  const tz = z - z0;
+  const sx = tx * tx * (3 - 2 * tx);
+  const sz = tz * tz * (3 - 2 * tz);
+  const a = lattice(x0, z0) * (1 - sx) + lattice(x0 + 1, z0) * sx;
+  const b = lattice(x0, z0 + 1) * (1 - sx) + lattice(x0 + 1, z0 + 1) * sx;
+  return a * (1 - sz) + b * sz;
+}
+
 export function heightAt(x: number, z: number) {
-  const undulation = Math.sin(x * 0.12) * 0.24 + Math.cos(z * 0.15) * 0.2 + Math.sin((x + z) * 0.07) * 0.16;
+  const scale = WORLD_SCALE / 0.045;
+  const broad = (valueNoise(x * 0.013 / scale, z * 0.013 / scale) - 0.5) * 3.4 * scale;
+  const rolling = (valueNoise(x * 0.043 / scale + 18, z * 0.043 / scale - 11) - 0.5) * 1.5 * scale;
+  const detail = (valueNoise(x * 0.16 - 7, z * 0.16 + 5) - 0.5) * 0.28;
   const ridge = (cx: number, cz: number, rx: number, rz: number, height: number) => {
     const dx = (x - cx) / rx;
     const dz = (z - cz) / rz;
-    return Math.exp(-(dx * dx + dz * dz) * 1.5) * height;
+    const envelope = Math.exp(-(dx * dx + dz * dz) * 1.5);
+    const roughness = 0.78 + valueNoise(x * 0.11 / scale + cx, z * 0.11 / scale + cz) * 0.44;
+    return envelope * height * roughness;
   };
-  return 0.26 + undulation
-    + ridge(12.6, -7.3, 6, 4, 3.9)
-    + ridge(38.5, 17.1, 6, 7, 5.8)
-    + ridge(18, 24, 15, 7, 3.2)
-    + ridge(-29, -10, 11, 7, 2.8);
+  return 1.2 + broad + rolling + detail
+    + ridge(25.2, -14.6, 12, 8, 7.8)
+    + ridge(77, 34.2, 12, 14, 11.6)
+    + ridge(36, 48, 30, 14, 6.4)
+    + ridge(-58, -20, 22, 14, 5.6);
 }
