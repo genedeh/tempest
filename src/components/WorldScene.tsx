@@ -1,345 +1,475 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Component, Suspense, useCallback, useEffect, useMemo, useRef, type MutableRefObject, type ReactNode } from "react";
 import * as THREE from "three";
-import { MapControls as ThreeMapControls } from "three/examples/jsm/controls/MapControls.js";
-import type { ColonyBuilding, ColonyNpc, EntityRef, ViewMode } from "../domain/game";
-import { LANDMASSES, terrainProps, toWorldPoint, WORLD_PLACES, type SeedId, type WorldPlace } from "../domain/world";
+import { MAP_HEIGHT, MAP_WIDTH, WORLD_PLACES, heightAt, mapToWorld, type WorldPlace } from "../worldData";
+import WorldFallback from "./WorldFallback";
 
-interface WorldSceneProps {
-  seedId: SeedId;
-  viewMode: ViewMode;
-  discoveredPlaceIds: string[];
-  selected: EntityRef | null;
-  currentLocationId: string;
-  waypointId: string | null;
-  buildings: ColonyBuilding[];
-  npcs: ColonyNpc[];
-  onSelect: (selection: EntityRef | null) => void;
+export interface TravelTarget {
+  x: number;
+  z: number;
+  token: number;
 }
 
-function LandmassMesh({ points, tint }: { points: Array<[number, number]>; tint: string }) {
+export interface SceneSelection {
+  kind: "place" | "building" | "npc" | "terrain";
+  id: string;
+  name: string;
+  region?: string;
+  blurb: string;
+  x: number;
+  z: number;
+  facts?: string[];
+}
+
+export interface WorldSceneProps {
+  selectedId: string | null;
+  target: TravelTarget | null;
+  onSelect: (selection: SceneSelection) => void;
+  onPosition: (x: number, z: number) => void;
+  onCanvasReady: (canvas: HTMLCanvasElement) => void;
+  onRendererMode: (is3D: boolean) => void;
+  controlsEnabled: boolean;
+}
+
+const START = mapToWorld(1670, 1120);
+const CITY = START;
+const LAKE = mapToWorld(1835, 1100);
+const WORLD_HALF_X = MAP_WIDTH * 0.5 * 0.045;
+const WORLD_HALF_Z = MAP_HEIGHT * 0.5 * 0.045;
+
+function seeded(seed: number) {
+  let s = seed >>> 0;
+  return () => {
+    s = (s + 0x6d2b79f5) | 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function Terrain() {
   const geometry = useMemo(() => {
-    const shape = new THREE.Shape();
-    points.forEach(([mapX, mapY], index) => {
-      const [x, z] = toWorldPoint([mapX, mapY]);
-      if (index === 0) shape.moveTo(x, -z);
-      else shape.lineTo(x, -z);
-    });
-    shape.closePath();
-    const result = new THREE.ExtrudeGeometry(shape, { depth: 0.38, bevelEnabled: true, bevelSegments: 1, bevelSize: 0.06, bevelThickness: 0.08 });
-    result.rotateX(-Math.PI / 2);
+    const cols = 142;
+    const rows = 112;
+    const width = WORLD_HALF_X * 2.1;
+    const depth = WORLD_HALF_Z * 2.1;
+    const positions = new Float32Array((cols + 1) * (rows + 1) * 3);
+    const colors = new Float32Array((cols + 1) * (rows + 1) * 3);
+    const indices: number[] = [];
+    const c = new THREE.Color();
+    for (let row = 0; row <= rows; row += 1) {
+      for (let col = 0; col <= cols; col += 1) {
+        const x = -width / 2 + (col / cols) * width;
+        const z = depth / 2 - (row / rows) * depth;
+        const y = heightAt(x, z);
+        const index = row * (cols + 1) + col;
+        positions[index * 3] = x;
+        positions[index * 3 + 1] = y;
+        positions[index * 3 + 2] = z;
+        const forest = x > -8 && x < 31 && z > -21 && z < 21;
+        const barren = x < -27 && z > -26 && z < 20;
+        const snowy = z > 29 || (x > 34 && z > 15);
+        c.set(snowy ? "#a9c2bd" : barren ? "#a68d69" : forest ? "#557a4b" : "#84a868");
+        const variation = 0.94 + 0.05 * Math.sin(x * 0.7 + z * 0.31);
+        colors[index * 3] = c.r * variation;
+        colors[index * 3 + 1] = c.g * variation;
+        colors[index * 3 + 2] = c.b * variation;
+        if (col < cols && row < rows) {
+          indices.push(index, index + 1, index + cols + 1, index + 1, index + cols + 2, index + cols + 1);
+        }
+      }
+    }
+    const result = new THREE.BufferGeometry();
+    result.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+    result.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+    result.setIndex(indices);
     result.computeVertexNormals();
     return result;
-  }, [points]);
-
-  return (
-    <mesh geometry={geometry} position={[0, 0, 0]} receiveShadow>
-      <meshStandardMaterial attach="material-0" color={tint} roughness={0.94} flatShading />
-      <meshStandardMaterial attach="material-1" color="#456d48" roughness={1} flatShading />
-    </mesh>
-  );
+  }, []);
+  return <mesh geometry={geometry} receiveShadow={false}><meshStandardMaterial vertexColors flatShading roughness={1} /></mesh>;
 }
 
-function Tree({ x, z, scale, tone }: { x: number; z: number; scale: number; tone: string }) {
-  return (
-    <group position={[x, 0.42, z]} scale={scale}>
-      <mesh position={[0, 0.25, 0]} castShadow>
-        <cylinderGeometry args={[0.07, 0.11, 0.5, 5]} />
-        <meshStandardMaterial color="#76533d" roughness={1} flatShading />
-      </mesh>
-      <mesh position={[0, 0.72, 0]} castShadow>
-        <coneGeometry args={[0.48, 1, 5]} />
-        <meshStandardMaterial color={tone} roughness={1} flatShading />
-      </mesh>
-      <mesh position={[0.12, 1.02, -0.04]} castShadow>
-        <coneGeometry args={[0.3, 0.68, 5]} />
-        <meshStandardMaterial color={tone === "#468457" ? "#6fa75e" : "#3e7b54"} roughness={1} flatShading />
-      </mesh>
-    </group>
-  );
-}
-
-function Mountains() {
-  const peaks = [
-    [-5.5, 2.2, 1.4], [-4.4, 2.8, 1.9], [-3.4, 2.3, 1.2], [-2.5, 2.9, 2.1], [-1.1, 2.6, 1.4],
-    [0, 2.8, 2], [1.2, 2.4, 1.25], [2.1, 2.6, 1.8], [3.3, 2.3, 1.15], [4.4, 2.6, 1.7],
-  ] as const;
-  return (
-    <group>
-      {peaks.map(([x, z, height], index) => (
-        <mesh key={index} position={[x, 0.48 + height / 2, z]} castShadow>
-          <coneGeometry args={[height * 0.62, height, 5 + index % 3]} />
-          <meshStandardMaterial color={index % 3 === 0 ? "#899386" : "#79836f"} flatShading roughness={1} />
-        </mesh>
-      ))}
-      {peaks.filter((_, index) => index % 2 === 0).map(([x, z, height], index) => (
-        <mesh key={`snow-${index}`} position={[x, 0.49 + height * 0.78, z]} castShadow>
-          <coneGeometry args={[height * 0.24, height * 0.4, 5]} />
-          <meshStandardMaterial color="#e7e8d9" flatShading roughness={1} />
-        </mesh>
-      ))}
-    </group>
-  );
-}
-
-function MapMarker({
-  place,
-  known,
-  isSelected,
-  isCurrent,
-  isWaypoint,
-  onSelect,
-}: {
-  place: WorldPlace;
-  known: boolean;
-  isSelected: boolean;
-  isCurrent: boolean;
-  isWaypoint: boolean;
-  onSelect: () => void;
-}) {
-  return (
-    <group position={[place.x, 0.5, place.z]} onClick={(event) => { event.stopPropagation(); onSelect(); }} onPointerOver={() => { document.body.style.cursor = "pointer"; }} onPointerOut={() => { document.body.style.cursor = "default"; }}>
-      {!known && <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]}>
-        <circleGeometry args={[0.82, 24]} />
-        <meshBasicMaterial color="#82908a" transparent opacity={0.56} depthWrite={false} />
-      </mesh>}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.06, 0]}>
-        <ringGeometry args={[isSelected ? 0.45 : 0.32, isSelected ? 0.58 : 0.4, 28]} />
-        <meshBasicMaterial color={isWaypoint ? "#f3c56c" : isSelected ? "#e7cf93" : known ? place.color : "#aab2ae"} transparent opacity={isSelected || isWaypoint ? 0.95 : 0.72} />
-      </mesh>
-      <mesh position={[0, 0.34, 0]} castShadow>
-        {place.kind === "settlement" && known ? <dodecahedronGeometry args={[0.28, 0]} /> : <sphereGeometry args={[known ? 0.19 : 0.14, 8, 6]} />}
-        <meshStandardMaterial color={known ? place.color : "#aeb7b2"} emissive={isWaypoint ? "#c58b35" : "#000000"} emissiveIntensity={isWaypoint ? 0.4 : 0} roughness={0.82} flatShading />
-      </mesh>
-      {isCurrent && <mesh position={[0, 0.65, 0]}>
-        <coneGeometry args={[0.16, 0.36, 5]} />
-        <meshStandardMaterial color="#f2e8d4" emissive="#d4ad63" emissiveIntensity={0.25} flatShading />
-      </mesh>}
-      {isWaypoint && <mesh position={[0, 0.9, 0]}>
-        <coneGeometry args={[0.12, 0.32, 5]} />
-        <meshStandardMaterial color="#f1bd57" emissive="#b37923" emissiveIntensity={0.3} flatShading />
-      </mesh>}
-      {(known || isSelected) && <LabelSprite label={known ? place.name : "Unknown"} position={[0, 0.92, 0]} selected={isSelected} />}
-    </group>
-  );
-}
-
-function LabelSprite({ label, position, selected = false }: { label: string; position: [number, number, number]; selected?: boolean }) {
-  const spriteData = useMemo(() => {
-    const canvas = document.createElement("canvas");
-    canvas.width = 512;
-    canvas.height = 96;
-    const context = canvas.getContext("2d");
-    if (context) {
-      context.clearRect(0, 0, canvas.width, canvas.height);
-      context.fillStyle = selected ? "rgba(242, 217, 144, .97)" : "rgba(244, 239, 219, .94)";
-      context.strokeStyle = selected ? "rgba(132, 93, 38, .82)" : "rgba(46, 61, 46, .42)";
-      context.lineWidth = 3;
-      context.beginPath();
-      context.roundRect(10, 11, 492, 74, 13);
-      context.fill();
-      context.stroke();
-      context.font = "700 30px Arial, sans-serif";
-      context.textAlign = "center";
-      context.textBaseline = "middle";
-      context.fillStyle = "#294233";
-      context.fillText(label, 256, 48, 460);
+function riverGeometry() {
+  const line = [
+    mapToWorld(1470, 430), mapToWorld(1510, 610), mapToWorld(1560, 790),
+    mapToWorld(1635, 930), mapToWorld(1740, 1035), mapToWorld(1835, 1100),
+    mapToWorld(1910, 1215), mapToWorld(2010, 1370), mapToWorld(2110, 1530),
+  ];
+  const curve = new THREE.CatmullRomCurve3(line.map((p) => new THREE.Vector3(p.x, 0, p.z)));
+  const sampled = curve.getPoints(110);
+  const left: number[] = [];
+  const right: number[] = [];
+  for (let i = 0; i < sampled.length; i += 1) {
+    const before = sampled[Math.max(0, i - 1)];
+    const after = sampled[Math.min(sampled.length - 1, i + 1)];
+    const tangent = new THREE.Vector2(after.x - before.x, after.z - before.z).normalize();
+    const normal = new THREE.Vector2(-tangent.y, tangent.x);
+    const taper = Math.min(1, 0.38 + Math.min(i, sampled.length - 1 - i) / 18);
+    const half = 0.72 * taper;
+    const center = sampled[i];
+    const aX = center.x + normal.x * half;
+    const aZ = center.z + normal.y * half;
+    const bX = center.x - normal.x * half;
+    const bZ = center.z - normal.y * half;
+    left.push(aX, heightAt(aX, aZ) + 0.12, aZ);
+    right.push(bX, heightAt(bX, bZ) + 0.12, bZ);
+  }
+  const positions = new Float32Array((sampled.length * 2) * 3);
+  const indices: number[] = [];
+  for (let i = 0; i < sampled.length; i += 1) {
+    positions.set(left.slice(i * 3, i * 3 + 3), i * 6);
+    positions.set(right.slice(i * 3, i * 3 + 3), i * 6 + 3);
+    if (i < sampled.length - 1) {
+      const a = i * 2;
+      indices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
     }
-    const texture = new THREE.CanvasTexture(canvas);
-    texture.colorSpace = THREE.SRGBColorSpace;
-    const material = new THREE.SpriteMaterial({ map: texture, transparent: true, depthTest: false, sizeAttenuation: true });
-    const sprite = new THREE.Sprite(material);
-    sprite.scale.set(Math.min(4.2, Math.max(2.05, label.length * 0.12)), 0.56, 1);
-    return { sprite, texture, material };
-  }, [label, selected]);
-
-  useEffect(() => () => {
-    spriteData.texture.dispose();
-    spriteData.material.dispose();
-  }, [spriteData]);
-
-  return <primitive object={spriteData.sprite} position={position} />;
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return geometry;
 }
 
-function WorldMap({ props }: { props: WorldSceneProps }) {
-  const trees = useMemo(() => terrainProps(props.seedId), [props.seedId]);
-  return (
-    <group onPointerMissed={(event) => { if (event.type === "click") props.onSelect(null); }}>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.18, 0]} receiveShadow>
-        <planeGeometry args={[34, 22, 1, 1]} />
-        <meshStandardMaterial color="#54b9c5" roughness={0.48} metalness={0.04} />
-      </mesh>
-      {LANDMASSES.map((land) => <LandmassMesh key={land.id} points={land.points} tint={land.tint} />)}
-      <Mountains />
-      {trees.map((tree) => <Tree key={tree.id} {...tree} />)}
-      {WORLD_PLACES.map((place) => (
-        <MapMarker
-          key={place.id}
-          place={place}
-          known={props.discoveredPlaceIds.includes(place.id)}
-          isSelected={props.selected?.kind === "place" && props.selected.id === place.id}
-          isCurrent={props.currentLocationId === place.id}
-          isWaypoint={props.waypointId === place.id}
-          onSelect={() => props.onSelect({ kind: "place", id: place.id })}
-        />
-      ))}
-      {props.waypointId && (() => {
-        const destination = WORLD_PLACES.find((place) => place.id === props.waypointId);
-        const current = WORLD_PLACES.find((place) => place.id === props.currentLocationId);
-        if (!destination || !current) return null;
-        const points = [new THREE.Vector3(current.x, 0.68, current.z), new THREE.Vector3(destination.x, 0.68, destination.z)];
-        const curve = new THREE.QuadraticBezierCurve3(points[0], new THREE.Vector3((current.x + destination.x) / 2, 0.86, (current.z + destination.z) / 2), points[1]);
-        return <mesh position={[0, 0, 0]}>
-          <tubeGeometry args={[curve, 32, 0.035, 5, false]} />
-          <meshBasicMaterial color="#f4ca72" transparent opacity={0.86} />
-        </mesh>;
-      })()}
-    </group>
-  );
+function Waterways() {
+  const river = useMemo(() => riverGeometry(), []);
+  const lakeGeometry = useMemo(() => {
+    const shape = new THREE.CircleGeometry(4.35, 56);
+    shape.rotateX(-Math.PI / 2);
+    return shape;
+  }, []);
+  const lakeY = heightAt(LAKE.x, LAKE.z) + 0.12;
+  return <group>
+    <mesh geometry={river}><meshStandardMaterial color="#43b8c5" roughness={0.28} metalness={0.08} side={THREE.DoubleSide} /></mesh>
+    <mesh geometry={lakeGeometry} position={[LAKE.x, lakeY, LAKE.z]} receiveShadow={false}>
+      <meshStandardMaterial color="#46c5d0" roughness={0.2} metalness={0.08} transparent opacity={0.9} />
+    </mesh>
+    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[LAKE.x, lakeY - 0.04, LAKE.z]}>
+      <ringGeometry args={[4.2, 4.8, 56]} />
+      <meshStandardMaterial color="#8f9e72" roughness={1} side={THREE.DoubleSide} />
+    </mesh>
+  </group>;
 }
 
-function BuildingModel({ building, onSelect, selected }: { building: ColonyBuilding; onSelect: () => void; selected: boolean }) {
-  const [hovered, setHovered] = useState(false);
-  const tone = building.type === "Gathering" ? "#82a968" : building.type === "Production" ? "#bc8a58" : "#d1a465";
-  return (
-    <group position={[building.x, 0.2, building.z]} onClick={(event) => { event.stopPropagation(); onSelect(); }} onPointerOver={() => { setHovered(true); document.body.style.cursor = "pointer"; }} onPointerOut={() => { setHovered(false); document.body.style.cursor = "default"; }}>
-      <mesh position={[0, 0.26, 0]} castShadow>
-        <boxGeometry args={[1.32, 0.62, 1.12]} />
-        <meshStandardMaterial color={tone} roughness={0.92} flatShading />
-      </mesh>
-      <mesh position={[0, 0.68, 0]} castShadow>
-        <coneGeometry args={[0.95, 0.65, 4]} />
-        <meshStandardMaterial color="#8b5f49" roughness={1} flatShading />
-      </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.025, 0]}>
-        <ringGeometry args={[selected ? 0.72 : 0.58, selected ? 0.83 : 0.67, 28]} />
-        <meshBasicMaterial color={selected ? "#e9bd67" : "#667a5b"} transparent opacity={0.88} />
-      </mesh>
-      {(selected || hovered) && <LabelSprite label={building.name} position={[0, 1.18, 0]} selected={selected} />}
-    </group>
-  );
-}
-
-function PersonModel({ npc, onSelect, selected }: { npc: ColonyNpc; onSelect: () => void; selected: boolean }) {
-  const [hovered, setHovered] = useState(false);
-  return (
-    <group position={[npc.x, 0.25, npc.z]} onClick={(event) => { event.stopPropagation(); onSelect(); }} onPointerOver={() => { setHovered(true); document.body.style.cursor = "pointer"; }} onPointerOut={() => { setHovered(false); document.body.style.cursor = "default"; }}>
-      <mesh position={[0, 0.4, 0]} castShadow>
-        <capsuleGeometry args={[0.2, 0.45, 3, 6]} />
-        <meshStandardMaterial color={npc.portraitTone} roughness={0.84} flatShading />
-      </mesh>
-      <mesh position={[0, 0.82, 0]} castShadow>
-        <sphereGeometry args={[0.18, 8, 6]} />
-        <meshStandardMaterial color={npc.race === "Goblin" ? "#91a978" : "#e1bd9b"} roughness={0.86} flatShading />
-      </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.025, 0]}>
-        <ringGeometry args={[selected ? 0.4 : 0.31, selected ? 0.49 : 0.38, 20]} />
-        <meshBasicMaterial color={selected ? "#e9bd67" : "#e8e4d8"} transparent opacity={0.9} />
-      </mesh>
-      {(selected || hovered) && <LabelSprite label={npc.name} position={[0, 1.2, 0]} selected={selected} />}
-    </group>
-  );
-}
-
-function SettlementScene({ props }: { props: WorldSceneProps }) {
-  return (
-    <group onPointerMissed={(event) => { if (event.type === "click") props.onSelect(null); }}>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow>
-        <planeGeometry args={[15, 11]} />
-        <meshStandardMaterial color="#76a75f" roughness={1} />
-      </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.015, 0]}>
-        <ringGeometry args={[4.5, 4.68, 48]} />
-        <meshStandardMaterial color="#d3b36c" roughness={0.9} />
-      </mesh>
-      {[-5.4, 5.4].map((x, index) => <mesh key={index} position={[x, 0.65, index % 2 ? -1.2 : 1.2]} castShadow>
-        <coneGeometry args={[1, 1.3, 5]} />
-        <meshStandardMaterial color="#597b55" roughness={1} flatShading />
-      </mesh>)}
-      {props.buildings.map((building) => (
-        <BuildingModel key={building.id} building={building} selected={props.selected?.kind === "building" && props.selected.id === building.id} onSelect={() => props.onSelect({ kind: "building", id: building.id })} />
-      ))}
-      {props.npcs.map((npc) => (
-        <PersonModel key={npc.id} npc={npc} selected={props.selected?.kind === "npc" && props.selected.id === npc.id} onSelect={() => props.onSelect({ kind: "npc", id: npc.id })} />
-      ))}
-      <LabelSprite label="JURA · TEMPEST" position={[-0.15, 0.08, -4.3]} selected />
-    </group>
-  );
-}
-
-function CameraController({ viewMode }: { viewMode: ViewMode }) {
-  const { camera, gl } = useThree();
-  const controls = useRef<ThreeMapControls | null>(null);
+function Forest() {
+  const trunk = useRef<THREE.InstancedMesh>(null);
+  const crown = useRef<THREE.InstancedMesh>(null);
+  const treeData = useMemo(() => {
+    const random = seeded(801243);
+    const trees: Array<{ x: number; z: number; scale: number; color: string }> = [];
+    let attempts = 0;
+    while (trees.length < 910 && attempts < 5000) {
+      attempts += 1;
+      const x = -4 + (random() - 0.5) * 51;
+      const z = -1 + (random() - 0.5) * 44;
+      const cityDistance = Math.hypot(x - CITY.x, z - CITY.z);
+      const lakeDistance = Math.hypot(x - LAKE.x, z - LAKE.z);
+      if (cityDistance < 7.2 || lakeDistance < 5.8) continue;
+      if (x < -24 && random() < 0.86) continue;
+      if (z > 20 && random() < 0.5) continue;
+      if (Math.hypot(x - 14, z + 8) < 4.7) continue;
+      const scale = 0.7 + random() * 0.7;
+      const tones = ["#4e8655", "#578f5b", "#6c9e5e", "#47794f", "#83aa64"];
+      trees.push({ x, z, scale, color: tones[Math.floor(random() * tones.length)] });
+    }
+    return trees;
+  }, []);
+  const trunkGeometry = useMemo(() => new THREE.CylinderGeometry(0.075, 0.12, 0.86, 5), []);
+  const crownGeometry = useMemo(() => new THREE.DodecahedronGeometry(0.65, 0), []);
 
   useEffect(() => {
-    const mapControls = new ThreeMapControls(camera, gl.domElement);
-    mapControls.enableRotate = false;
-    mapControls.enablePan = true;
-    mapControls.enableZoom = true;
-    mapControls.enableDamping = true;
-    mapControls.dampingFactor = 0.075;
-    mapControls.screenSpacePanning = true;
-    mapControls.minZoom = viewMode === "world" ? 14 : 30;
-    mapControls.maxZoom = viewMode === "world" ? 42 : 68;
-    mapControls.target.set(0, 0, 0);
-    mapControls.update();
-    controls.current = mapControls;
-    return () => {
-      mapControls.dispose();
-      controls.current = null;
-    };
-  }, [camera, gl, viewMode]);
+    if (!trunk.current || !crown.current) return;
+    const object = new THREE.Object3D();
+    treeData.forEach((tree, index) => {
+      const ground = heightAt(tree.x, tree.z);
+      object.position.set(tree.x, ground + 0.42 * tree.scale, tree.z);
+      object.rotation.set(0, 0, 0);
+      object.scale.set(tree.scale, tree.scale, tree.scale);
+      object.updateMatrix();
+      trunk.current?.setMatrixAt(index, object.matrix);
+      object.position.set(tree.x, ground + 1.22 * tree.scale, tree.z);
+      object.scale.set(tree.scale * 1.08, tree.scale * 1.18, tree.scale * 1.08);
+      object.rotation.set(0, (index % 5) * 0.4, 0);
+      object.updateMatrix();
+      crown.current?.setMatrixAt(index, object.matrix);
+      crown.current?.setColorAt(index, new THREE.Color(tree.color));
+    });
+    trunk.current.instanceMatrix.needsUpdate = true;
+    crown.current.instanceMatrix.needsUpdate = true;
+    if (crown.current.instanceColor) crown.current.instanceColor.needsUpdate = true;
+  }, [treeData]);
 
-  useFrame(() => controls.current?.update());
+  return <group>
+    <instancedMesh ref={trunk} args={[trunkGeometry, new THREE.MeshStandardMaterial({ color: "#78543a", roughness: 1, flatShading: true }), treeData.length]} />
+    <instancedMesh ref={crown} args={[crownGeometry, new THREE.MeshStandardMaterial({ color: "#5c945a", roughness: 1, flatShading: true }), treeData.length]} />
+  </group>;
+}
+
+function MountainRange({ center, count, radius, height, color }: { center: [number, number]; count: number; radius: number; height: number; color: string }) {
+  const peaks = useMemo(() => {
+    const random = seeded(Math.round((center[0] + 90) * 782 + (center[1] + 90) * 151));
+    return Array.from({ length: count }, (_, i) => {
+      const angle = (i / count) * Math.PI * 2;
+      const x = center[0] + Math.cos(angle) * radius * (0.46 + random() * 0.54);
+      const z = center[1] + Math.sin(angle) * radius * (0.42 + random() * 0.58);
+      return { x, z, h: height * (0.66 + random() * 0.8), r: height * (0.36 + random() * 0.2), sides: 5 + Math.floor(random() * 3) };
+    });
+  }, [center, count, height, radius]);
+  return <group>{peaks.map((peak, index) => <group key={index} position={[peak.x, heightAt(peak.x, peak.z) - 0.1, peak.z]}>
+    <mesh position={[0, peak.h * 0.34, 0]} castShadow={false}>
+      <coneGeometry args={[peak.r, peak.h, peak.sides]} />
+      <meshStandardMaterial color={index % 3 === 0 ? "#879080" : color} flatShading roughness={1} />
+    </mesh>
+    {peak.h > height * 0.85 && <mesh position={[0, peak.h * 0.74, 0]}>
+      <coneGeometry args={[peak.r * 0.32, peak.h * 0.35, peak.sides]} />
+      <meshStandardMaterial color="#e6e5d6" flatShading roughness={1} />
+    </mesh>}
+  </group>)}</group>;
+}
+
+interface BuildingRecord {
+  id: string;
+  name: string;
+  type: string;
+  description: string;
+  offset: [number, number];
+  size: [number, number];
+  color: string;
+  roof: string;
+  height: number;
+}
+
+const CITY_BUILDINGS: BuildingRecord[] = [
+  { id: "meeting-hall", name: "Federation Hall", type: "Civic hall", description: "The timber-and-stone hall at the heart of the capital, used for public gatherings and administration.", offset: [0, 0.2], size: [2.7, 2.2], color: "#d9c7a4", roof: "#56766b", height: 2.6 },
+  { id: "smithy", name: "Dwarf Smithy", type: "Workshop", description: "A broad forge building with a tall chimney and a yard for metalwork.", offset: [-3.5, 1.2], size: [2.1, 1.8], color: "#847667", roof: "#5b6661", height: 1.8 },
+  { id: "market", name: "Central Market", type: "Market", description: "A timber market square with open stalls along the main footpath.", offset: [3.2, 1.7], size: [2.5, 1.6], color: "#e0c58b", roof: "#b65f46", height: 1.5 },
+  { id: "guesthouse", name: "Forest Gate Inn", type: "Inn", description: "A welcoming roadside inn overlooking the central green.", offset: [-3.2, -2.5], size: [1.9, 1.7], color: "#dec9a1", roof: "#a25341", height: 1.9 },
+  { id: "archive", name: "Town Archive", type: "Library", description: "A quiet stone-and-timber archive beside the civic plaza.", offset: [2.9, -2.8], size: [1.8, 1.7], color: "#ceb78e", roof: "#617c71", height: 2.1 },
+  { id: "east-gate", name: "Eastern Gatehouse", type: "Gatehouse", description: "A small timber gate and watch post on the road toward Lake Siss.", offset: [5.5, 0.2], size: [1.6, 1.3], color: "#d7bd8d", roof: "#865340", height: 2.3 },
+];
+
+function CityHouse({ item, index, onClick }: { item: BuildingRecord; index: number; onClick?: () => void }) {
+  const [x, z] = item.offset;
+  const [width, depth] = item.size;
+  const position: [number, number, number] = [CITY.x + x, heightAt(CITY.x + x, CITY.z + z), CITY.z + z];
+  return <group position={position} onClick={onClick} onPointerOver={() => { document.body.style.cursor = onClick ? "pointer" : "default"; }} onPointerOut={() => { document.body.style.cursor = "default"; }}>
+    <mesh position={[0, item.height / 2, 0]} castShadow={false}>
+      <boxGeometry args={[width, item.height, depth]} />
+      <meshStandardMaterial color={item.color} roughness={0.9} flatShading />
+    </mesh>
+    <mesh position={[0, item.height + 0.35, 0]} rotation={[0, Math.PI / 4 + index * 0.1, 0]} castShadow={false}>
+      <coneGeometry args={[Math.max(width, depth) * 0.75, 0.72, 4]} />
+      <meshStandardMaterial color={item.roof} roughness={0.87} flatShading />
+    </mesh>
+    {item.id === "meeting-hall" && <mesh position={[0.92, item.height + 0.45, -0.62]}>
+      <boxGeometry args={[0.42, 1.6, 0.42]} />
+      <meshStandardMaterial color="#6a5144" roughness={1} />
+    </mesh>}
+    {item.id === "smithy" && <mesh position={[0.48, item.height + 0.58, -0.4]}>
+      <cylinderGeometry args={[0.21, 0.25, 1.1, 6]} />
+      <meshStandardMaterial color="#504d4a" roughness={1} />
+    </mesh>}
+    <mesh position={[0, 0.05, depth / 2 + 0.04]}>
+      <boxGeometry args={[width * 0.52, 0.08, 0.08]} />
+      <meshStandardMaterial color="#a8824c" roughness={1} />
+    </mesh>
+  </group>;
+}
+
+function City({ onSelect }: { onSelect: (selection: SceneSelection) => void }) {
+  const trees = useMemo(() => [
+    [-6.5, -2.4], [-6.1, 3.2], [6.8, 3.1], [6.2, -3.3], [-1.3, 6.5], [2.2, -6.2],
+  ] as const, []);
+  const paths = useMemo(() => [
+    { x: 0, z: 0.1, w: 0.58, d: 12.8, rot: 0 },
+    { x: 0, z: 0.1, w: 12.6, d: 0.58, rot: 0 },
+    { x: -2.1, z: 0.1, w: 0.48, d: 11, rot: 0.65 },
+    { x: 2.3, z: 0.1, w: 0.48, d: 11, rot: -0.62 },
+  ], []);
+  return <group>
+    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[CITY.x, heightAt(CITY.x, CITY.z) + 0.03, CITY.z]} receiveShadow={false}>
+      <circleGeometry args={[8.3, 48]} />
+      <meshStandardMaterial color="#72995c" roughness={1} />
+    </mesh>
+    {paths.map((path, index) => <mesh key={index} position={[CITY.x + path.x, heightAt(CITY.x + path.x, CITY.z + path.z) + 0.08, CITY.z + path.z]} rotation={[-Math.PI / 2, 0, path.rot]}>
+      <planeGeometry args={[path.w, path.d]} />
+      <meshStandardMaterial color="#b5a27d" roughness={1} />
+    </mesh>)}
+    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[CITY.x, heightAt(CITY.x, CITY.z) + 0.09, CITY.z]}>
+      <ringGeometry args={[6.2, 6.42, 64]} />
+      <meshStandardMaterial color="#9c8b69" roughness={1} side={THREE.DoubleSide} />
+    </mesh>
+    {CITY_BUILDINGS.map((building, index) => <CityHouse key={building.id} item={building} index={index} onClick={() => onSelect({
+      kind: "building", id: building.id, name: building.name, region: building.type,
+      blurb: building.description, x: CITY.x + building.offset[0], z: CITY.z + building.offset[1],
+      facts: [building.type, "Rimuru City", "Tap the atlas to travel elsewhere"],
+    })} />)}
+    {Array.from({ length: 21 }, (_, index) => {
+      const angle = index * 2.399;
+      const radius = 4.4 + (index % 4) * 0.6;
+      const x = Math.cos(angle) * radius;
+      const z = Math.sin(angle) * radius;
+      const id = `home-${index}`;
+      const item: BuildingRecord = { id, name: `Riverside Home ${String(index + 1).padStart(2, "0")}`, type: "Residence", description: "A compact timber home in the growing capital of Tempest.", offset: [x, z], size: [1 + (index % 3) * 0.15, 0.9 + (index % 2) * 0.2], color: index % 2 ? "#d6c29a" : "#c7b28a", roof: index % 3 ? "#956046" : "#5f7868", height: 1.05 + (index % 3) * 0.18 };
+      return <CityHouse key={id} item={item} index={index} />;
+    })}
+    {trees.map(([x, z], index) => <SimpleTree key={index} x={CITY.x + x} z={CITY.z + z} scale={0.9 + (index % 3) * 0.16} />)}
+    <CityNpc x={CITY.x - 1.6} z={CITY.z + 2.7} color="#567d53" onClick={() => onSelect({ kind: "npc", id: "rigurd", name: "Rigurd", region: "Goblin chief", blurb: "One of Tempest's early community leaders, helping organize the goblin settlement as it grows into a city.", x: CITY.x - 1.6, z: CITY.z + 2.7, facts: ["Hobgoblin", "Community leader", "Jura-Tempest"] })} />
+    <CityNpc x={CITY.x + 1.2} z={CITY.z + 3.2} color="#bd7784" onClick={() => onSelect({ kind: "npc", id: "shuna", name: "Shuna", region: "Ogre princess", blurb: "A skilled craftswoman and member of Rimuru's early inner circle, often associated with the city's domestic arts and design.", x: CITY.x + 1.2, z: CITY.z + 3.2, facts: ["Ogre / kijin", "Craft and civic life", "Jura-Tempest"] })} />
+    <CityNpc x={CITY.x + 3.9} z={CITY.z - 0.8} color="#8d7657" onClick={() => onSelect({ kind: "npc", id: "kaijin", name: "Kaijin", region: "Dwarf artisan", blurb: "A veteran dwarf craftsman whose technical knowledge helps establish workshops and skilled trades in Tempest.", x: CITY.x + 3.9, z: CITY.z - 0.8, facts: ["Dwarf", "Smith and artisan", "Jura-Tempest"] })} />
+  </group>;
+}
+
+function SimpleTree({ x, z, scale }: { x: number; z: number; scale: number }) {
+  const ground = heightAt(x, z);
+  return <group position={[x, ground, z]} scale={scale}>
+    <mesh position={[0, 0.45, 0]}><cylinderGeometry args={[0.11, 0.16, 0.9, 5]} /><meshStandardMaterial color="#77523c" roughness={1} /></mesh>
+    <mesh position={[0, 1.15, 0]}><dodecahedronGeometry args={[0.75, 0]} /><meshStandardMaterial color="#558451" flatShading roughness={1} /></mesh>
+  </group>;
+}
+
+function CityNpc({ x, z, color, onClick }: { x: number; z: number; color: string; onClick: () => void }) {
+  const y = heightAt(x, z);
+  return <group position={[x, y, z]} onClick={(event) => { event.stopPropagation(); onClick(); }} onPointerOver={() => { document.body.style.cursor = "pointer"; }} onPointerOut={() => { document.body.style.cursor = "default"; }}>
+    <mesh position={[0, 0.72, 0]}><capsuleGeometry args={[0.25, 0.64, 4, 7]} /><meshStandardMaterial color={color} roughness={0.9} flatShading /></mesh>
+    <mesh position={[0, 1.28, 0]}><sphereGeometry args={[0.24, 8, 7]} /><meshStandardMaterial color="#e0b89b" roughness={0.9} flatShading /></mesh>
+    <mesh position={[0, 1.58, 0]}><coneGeometry args={[0.08, 0.24, 5]} /><meshStandardMaterial color="#f1d98c" emissive="#b78728" emissiveIntensity={0.12} /></mesh>
+  </group>;
+}
+
+function PlaceMarker({ place, selected, onClick }: { place: WorldPlace; selected: boolean; onClick: () => void }) {
+  const color = place.kind === "capital" ? "#e6bd63" : place.kind === "settlement" ? "#8bd7bd" : "#67cad5";
+  const y = heightAt(place.x, place.z);
+  return <group position={[place.x, y, place.z]} onClick={(event) => { event.stopPropagation(); onClick(); }} onPointerOver={() => { document.body.style.cursor = "pointer"; }} onPointerOut={() => { document.body.style.cursor = "default"; }}>
+    <mesh position={[0, 0.19, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+      <ringGeometry args={[selected ? 0.48 : 0.33, selected ? 0.6 : 0.42, 18]} />
+      <meshBasicMaterial color={color} transparent opacity={selected ? 0.95 : 0.62} side={THREE.DoubleSide} />
+    </mesh>
+    <mesh position={[0, 0.55, 0]}>
+      {place.kind === "capital" ? <dodecahedronGeometry args={[0.19, 0]} /> : <sphereGeometry args={[0.15, 8, 6]} />}
+      <meshStandardMaterial color={color} emissive={selected ? color : "#000000"} emissiveIntensity={selected ? 0.5 : 0} flatShading roughness={0.7} />
+    </mesh>
+    {selected && <mesh position={[0, 0.95, 0]}><coneGeometry args={[0.13, 0.33, 5]} /><meshStandardMaterial color="#f3dfa6" emissive="#c89a4a" emissiveIntensity={0.25} /></mesh>}
+  </group>;
+}
+
+function PlayerControls({ target, onPosition, enabled }: { target: TravelTarget | null; onPosition: (x: number, z: number) => void; enabled: boolean }) {
+  const { camera } = useThree();
+  const keys = useRef(new Set<string>());
+  const lastPositionReport = useRef(0);
+  const targetToken = useRef(0);
+  const pitch = useRef(-0.08);
+  useEffect(() => {
+    camera.position.set(START.x, heightAt(START.x, START.z) + 1.72, START.z - 3.2);
+    // oxlint-disable-next-line react/immutability -- R3F camera transforms are mutable engine state controlled by this component.
+    camera.rotation.order = "YXZ";
+    camera.rotation.set(pitch.current, 0, 0);
+  }, [camera]);
+  useEffect(() => {
+    if (!enabled) keys.current.clear();
+    const down = (event: KeyboardEvent) => {
+      if (!enabled || event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement || (event.target instanceof HTMLElement && event.target.isContentEditable)) return;
+      const key = event.key.toLowerCase();
+      if (["w", "a", "s", "d", "arrowup", "arrowleft", "arrowdown", "arrowright"].includes(key)) {
+        event.preventDefault();
+        keys.current.add(key);
+      }
+    };
+    const up = (event: KeyboardEvent) => keys.current.delete(event.key.toLowerCase());
+    const clear = () => keys.current.clear();
+    window.addEventListener("keydown", down);
+    window.addEventListener("keyup", up);
+    window.addEventListener("blur", clear);
+    return () => {
+      window.removeEventListener("keydown", down);
+      window.removeEventListener("keyup", up);
+      window.removeEventListener("blur", clear);
+    };
+  }, [enabled]);
+  useEffect(() => {
+    const onMouse = (event: MouseEvent) => {
+      if (document.pointerLockElement !== document.querySelector("canvas")) return;
+      camera.rotation.y -= event.movementX * 0.0022;
+      pitch.current = THREE.MathUtils.clamp(pitch.current - event.movementY * 0.002, -1.25, 1.25);
+      camera.rotation.x = pitch.current;
+    };
+    window.addEventListener("mousemove", onMouse);
+    return () => window.removeEventListener("mousemove", onMouse);
+  }, [camera]);
+  useEffect(() => {
+    if (!target || target.token === targetToken.current) return;
+    targetToken.current = target.token;
+    camera.position.set(target.x, heightAt(target.x, target.z) + 1.72, target.z);
+    pitch.current = -0.08;
+    // oxlint-disable-next-line react/immutability -- R3F camera transforms are mutable engine state controlled by this component.
+    camera.rotation.order = "YXZ";
+    camera.rotation.set(pitch.current, 0, 0);
+    onPosition(target.x, target.z);
+  }, [camera, onPosition, target]);
+  useFrame((_, delta) => {
+    const pressed = keys.current;
+    let forward = Number(pressed.has("w") || pressed.has("arrowup")) - Number(pressed.has("s") || pressed.has("arrowdown"));
+    let right = Number(pressed.has("d") || pressed.has("arrowright")) - Number(pressed.has("a") || pressed.has("arrowleft"));
+    if (!enabled || (forward === 0 && right === 0)) return;
+    const magnitude = Math.hypot(forward, right) || 1;
+    forward /= magnitude;
+    right /= magnitude;
+    const speed = 7.4;
+    const yaw = camera.rotation.y;
+    const dx = (-Math.sin(yaw) * forward + Math.cos(yaw) * right) * speed * Math.min(delta, 0.05);
+    const dz = (-Math.cos(yaw) * forward - Math.sin(yaw) * right) * speed * Math.min(delta, 0.05);
+    const nextX = THREE.MathUtils.clamp(camera.position.x + dx, -WORLD_HALF_X * 0.98, WORLD_HALF_X * 0.98);
+    const nextZ = THREE.MathUtils.clamp(camera.position.z + dz, -WORLD_HALF_Z * 0.98, WORLD_HALF_Z * 0.98);
+    // oxlint-disable-next-line react/immutability -- camera movement is the intended first-person control loop.
+    camera.position.x = nextX;
+    camera.position.z = nextZ;
+    camera.position.y = heightAt(nextX, nextZ) + 1.72;
+    const now = performance.now();
+    if (now - lastPositionReport.current > 350) {
+      lastPositionReport.current = now;
+      onPosition(nextX, nextZ);
+    }
+  });
   return null;
 }
 
-export function WorldScene(props: WorldSceneProps) {
-  const [webglAvailable] = useState(() => canCreateWebGLContext());
-  return (
-    <div className="world-canvas" aria-label={props.viewMode === "world" ? "Interactive world map" : "Interactive Tempest settlement"}>
-      {webglAvailable ? <WorldSceneBoundary key={props.viewMode} fallback={<FallbackScene props={props} />}>
-          <Canvas
-            orthographic
-            camera={{ position: [0, 17, 14], zoom: props.viewMode === "world" ? 26 : 56, near: 0.1, far: 100 }}
-            dpr={[1, 1.6]}
-            gl={{ antialias: true, alpha: false, powerPreference: "high-performance" }}
-            onCreated={({ gl }) => { gl.setClearColor("#63bdc2"); }}
-          >
-            <color attach="background" args={[props.viewMode === "world" ? "#68c0c0" : "#b7d9b4"]} />
-            <ambientLight intensity={1.7} />
-            <directionalLight position={[-7, 14, 8]} intensity={2.2} color="#fff0d2" />
-            <hemisphereLight color="#e7f4e9" groundColor="#4d654b" intensity={0.8} />
-            {props.viewMode === "world" ? <WorldMap props={props} /> : <SettlementScene props={props} />}
-            <CameraController viewMode={props.viewMode} />
-          </Canvas>
-        </WorldSceneBoundary> : <FallbackScene props={props} />}
-      <div className="map-instructions" aria-hidden="true"><span>DRAG TO MOVE</span><i /> <span>SCROLL TO ZOOM</span><i /> <span>SELECT A MARKER</span></div>
-    </div>
-  );
+function SceneContents({ props, canvasRef }: { props: WorldSceneProps; canvasRef: MutableRefObject<HTMLCanvasElement | null> }) {
+  const { gl } = useThree();
+  const { onCanvasReady } = props;
+  useEffect(() => {
+    canvasRef.current = gl.domElement;
+    onCanvasReady(gl.domElement);
+    return () => { canvasRef.current = null; };
+  }, [canvasRef, gl, onCanvasReady]);
+  return <>
+    <color attach="background" args={["#8ec7cf"]} />
+    <fog attach="fog" args={["#a2c8c2", 78, 158]} />
+    <hemisphereLight args={["#e9f6eb", "#657b50", 1.45]} />
+    <directionalLight position={[-35, 48, 22]} intensity={2.0} color="#fff0d2" />
+    <Terrain />
+    <Waterways />
+    <Forest />
+    <MountainRange center={[12.6, -7.3]} count={19} radius={8.1} height={4.6} color="#737a6b" />
+    <MountainRange center={[38.5, 17.1]} count={22} radius={11} height={7.2} color="#788274" />
+    <MountainRange center={[18, 24]} count={28} radius={18} height={5.0} color="#77816f" />
+    <City onSelect={props.onSelect} />
+    {WORLD_PLACES.map((place) => <PlaceMarker key={place.id} place={place} selected={place.id === props.selectedId} onClick={() => props.onSelect({
+      kind: "place", id: place.id, name: place.name, region: place.region, blurb: place.blurb, x: place.x, z: place.z,
+      facts: [place.kind === "capital" ? "Capital" : place.kind === "settlement" ? "Settlement" : "Landmark", place.region, "Marker follows the reference atlas"],
+    })} />)}
+    <PlayerControls target={props.target} onPosition={props.onPosition} enabled={props.controlsEnabled} />
+  </>;
 }
 
-function canCreateWebGLContext() {
-  try {
-    const probe = document.createElement("canvas");
-    const context = probe.getContext("webgl2", { failIfMajorPerformanceCaveat: true }) ?? probe.getContext("webgl", { failIfMajorPerformanceCaveat: true });
-    if (!context) return false;
-    context.getExtension("WEBGL_lose_context")?.loseContext();
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-class WorldSceneBoundary extends Component<{ children: ReactNode; fallback: ReactNode }, { failed: boolean }> {
+class WebGLErrorBoundary extends Component<{ children: ReactNode; fallback: ReactNode; onFail: () => void }, { failed: boolean }> {
   state = { failed: false };
 
   static getDerivedStateFromError() {
     return { failed: true };
   }
 
-  componentDidCatch(error: Error) {
-    console.warn("3D map unavailable; using the interactive map fallback.", error.message);
+  componentDidCatch() {
+    this.props.onFail();
   }
 
   render() {
@@ -347,125 +477,21 @@ class WorldSceneBoundary extends Component<{ children: ReactNode; fallback: Reac
   }
 }
 
-function FallbackScene({ props }: { props: WorldSceneProps }) {
-  const [viewport, setViewport] = useState({ x: 0, y: 0, zoom: 1 });
-  const drag = useRef<{ pointerId: number; startX: number; startY: number; originX: number; originY: number } | null>(null);
-  const trees = useMemo(() => terrainProps(props.seedId), [props.seedId]);
-  const toScreen = (x: number, y: number) => ({ x: 500 + x * 900, y: 310 + y * 620 });
-  const activate = (event: React.KeyboardEvent<SVGGElement>, callback: () => void) => {
-    if (event.key === "Enter" || event.key === " ") {
-      event.preventDefault();
-      callback();
-    }
-  };
-
-  const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (event.button !== 0) return;
-    drag.current = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, originX: viewport.x, originY: viewport.y };
-    event.currentTarget.setPointerCapture(event.pointerId);
-  };
-
-  const onPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (!drag.current || drag.current.pointerId !== event.pointerId) return;
-    const rect = event.currentTarget.getBoundingClientRect();
-    setViewport((current) => ({
-      ...current,
-      x: drag.current!.originX + ((event.clientX - drag.current!.startX) / rect.width) * 1000,
-      y: drag.current!.originY + ((event.clientY - drag.current!.startY) / rect.height) * 620,
-    }));
-  };
-
-  const onWheel = (event: React.WheelEvent<HTMLDivElement>) => {
-    event.preventDefault();
-    setViewport((current) => ({ ...current, zoom: Math.max(0.82, Math.min(2.25, current.zoom * (event.deltaY < 0 ? 1.1 : 0.91))) }));
-  };
-
-  if (props.viewMode === "settlement") {
-    return (
-      <div className="scene-fallback settlement-fallback" onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }} onWheel={onWheel}>
-        <svg viewBox="0 0 1000 620" role="group" aria-label="Settlement map. Select a resident or building to inspect it.">
-          <defs><linearGradient id="settlement-ground" x2="0" y2="1"><stop stopColor="#b8d8b0" /><stop offset="1" stopColor="#73a865" /></linearGradient></defs>
-          <rect width="1000" height="620" fill="url(#settlement-ground)" />
-          <g transform={`translate(${viewport.x} ${viewport.y}) translate(500 310) scale(${viewport.zoom}) translate(-500 -310)`}>
-            <path d="M155 350 Q230 145 475 162 Q738 168 845 340 Q754 480 485 494 Q249 486 155 350Z" fill="#579064" opacity=".38" />
-            <path d="M180 332 Q243 156 476 175 Q718 179 821 334 Q741 462 492 476 Q267 469 180 332Z" fill="#91bd73" stroke="#527a51" strokeWidth="9" />
-            <path d="M218 323 Q280 204 477 213 Q681 215 784 328 Q710 418 494 427 Q304 425 218 323Z" fill="#d4bb80" stroke="#eadba4" strokeWidth="5" />
-            <path d="M253 321 Q312 238 487 242 Q660 245 744 324 Q670 387 497 389 Q337 389 253 321Z" fill="#88b76c" stroke="#668e58" strokeWidth="3" />
-            {[0, 1, 2, 3].map((index) => <g key={`tree-${index}`} transform={`translate(${280 + index * 135} ${192 + (index % 2) * 20})`}><path d="M-19 21 0 -20 19 21Z" fill="#39784e" /><path d="M-14 5 0 -27 14 5Z" fill="#76a65f" /><rect x="-3" y="19" width="6" height="12" fill="#77563b" /></g>)}
-            {props.buildings.map((building) => {
-              const point = toScreen(building.x / 25, -building.z / 20);
-              const selected = props.selected?.kind === "building" && props.selected.id === building.id;
-              return <g key={building.id} className="fallback-selectable" role="button" tabIndex={0} aria-label={`${building.name}, ${building.type}, level ${building.level}, ${building.workers} workers, ${building.condition}% condition`} onPointerDown={(event) => event.stopPropagation()} onClick={(event) => { event.stopPropagation(); props.onSelect({ kind: "building", id: building.id }); }} onKeyDown={(event) => activate(event, () => props.onSelect({ kind: "building", id: building.id }))}>
-                <ellipse cx={point.x} cy={point.y + 34} rx="48" ry="14" fill={selected ? "#f2cb72" : "#658551"} opacity=".75" />
-                <rect x={point.x - 37} y={point.y - 34} width="74" height="62" rx="4" fill={building.type === "Gathering" ? "#9a704b" : "#c18b57"} stroke={selected ? "#f4d178" : "#654f3c"} strokeWidth={selected ? 5 : 3} />
-                <path d={`M${point.x - 46} ${point.y - 33} L${point.x} ${point.y - 67} L${point.x + 46} ${point.y - 33}Z`} fill="#855643" stroke="#634638" strokeWidth="3" />
-                <rect x={point.x - 8} y={point.y - 6} width="16" height="34" fill="#e4c789" />
-                <text x={point.x} y={point.y + 52} textAnchor="middle" className={`fallback-label fallback-dynamic-label ${selected ? "fallback-label-visible" : ""}`}>{building.name}</text>
-              </g>;
-            })}
-            {props.npcs.map((npc) => {
-              const point = toScreen(npc.x / 25, -npc.z / 20);
-              const selected = props.selected?.kind === "npc" && props.selected.id === npc.id;
-              return <g key={npc.id} className="fallback-selectable" role="button" tabIndex={0} aria-label={`${npc.name}, ${npc.race}, ${npc.role}, trust ${npc.trust}`} onPointerDown={(event) => event.stopPropagation()} onClick={(event) => { event.stopPropagation(); props.onSelect({ kind: "npc", id: npc.id }); }} onKeyDown={(event) => activate(event, () => props.onSelect({ kind: "npc", id: npc.id }))}>
-                <circle cx={point.x} cy={point.y + 26} r={selected ? 28 : 22} fill={selected ? "#f2cb72" : "#e9eadb"} opacity=".72" />
-                <circle cx={point.x} cy={point.y} r="16" fill={npc.portraitTone} stroke="#f1ead7" strokeWidth="4" />
-                <circle cx={point.x} cy={point.y - 21} r="10" fill={npc.race === "Goblin" ? "#93ac79" : "#e4c5a6"} stroke="#f1ead7" strokeWidth="3" />
-                <text x={point.x} y={point.y + 49} textAnchor="middle" className={`fallback-label fallback-dynamic-label ${selected ? "fallback-label-visible" : ""}`}>{npc.name}</text>
-              </g>;
-            })}
-            <text x="500" y="522" textAnchor="middle" className="settlement-title">JURA · TEMPEST</text>
-          </g>
-        </svg>
-        <div className="fallback-mode-pill">Illustrated map view</div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="scene-fallback world-fallback" onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }} onWheel={onWheel}>
-      <svg viewBox="0 0 1000 620" role="group" aria-label="Regional map. Select a location to inspect it or set a route.">
-        <defs>
-          <linearGradient id="map-water" x2="1" y2="1"><stop stopColor="#a6d5cb" /><stop offset="1" stopColor="#54b9c5" /></linearGradient>
-          <pattern id="map-grain" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M0 30 Q12 22 26 28" fill="none" stroke="#e8eed3" strokeOpacity=".2" strokeWidth="1" /></pattern>
-        </defs>
-        <rect width="1000" height="620" fill="url(#map-water)" />
-        <rect width="1000" height="620" fill="url(#map-grain)" />
-        <g transform={`translate(${viewport.x} ${viewport.y}) translate(500 310) scale(${viewport.zoom}) translate(-500 -310)`}>
-          {LANDMASSES.map((land) => {
-            const points = land.points.map(([x, y]) => `${x * 1000},${y * 620}`).join(" ");
-            return <g key={land.id}><polygon points={points} transform="translate(5 8)" fill="#456a4c" opacity=".22" /><polygon points={points} fill={land.tint} stroke="#577d50" strokeWidth="4" strokeLinejoin="round" /><polygon points={points} fill="none" stroke="#d6d2a1" strokeOpacity=".45" strokeWidth="1.5" strokeDasharray="8 8" /></g>;
-          })}
-          {trees.map((tree) => {
-            const point = toScreen(tree.x / 26, -tree.z / 17);
-            const radius = 5 + tree.scale * 3;
-            return <g key={tree.id} opacity=".9"><circle cx={point.x} cy={point.y + 3} r={radius} fill="#47794e" /><circle cx={point.x - 2} cy={point.y} r={radius * .7} fill={tree.tone} /></g>;
-          })}
-          {props.waypointId && (() => {
-            const destination = WORLD_PLACES.find((place) => place.id === props.waypointId);
-            const current = WORLD_PLACES.find((place) => place.id === props.currentLocationId);
-            if (!destination || !current) return null;
-            const start = toScreen(current.x / 26, -current.z / 17);
-            const end = toScreen(destination.x / 26, -destination.z / 17);
-            return <path d={`M${start.x} ${start.y} Q${(start.x + end.x) / 2} ${(start.y + end.y) / 2 - 36} ${end.x} ${end.y}`} fill="none" stroke="#f4c66d" strokeWidth="5" strokeDasharray="11 8" strokeLinecap="round" />;
-          })()}
-          {WORLD_PLACES.map((place) => {
-            const point = toScreen(place.x / 26, -place.z / 17);
-            const known = props.discoveredPlaceIds.includes(place.id);
-            const selected = props.selected?.kind === "place" && props.selected.id === place.id;
-            const current = props.currentLocationId === place.id;
-            const waypoint = props.waypointId === place.id;
-            return <g key={place.id} className="fallback-selectable" role="button" tabIndex={0} aria-label={known ? `${place.name}, ${place.kind}` : "Unknown territory"} onPointerDown={(event) => event.stopPropagation()} onClick={(event) => { event.stopPropagation(); props.onSelect({ kind: "place", id: place.id }); }} onKeyDown={(event) => activate(event, () => props.onSelect({ kind: "place", id: place.id }))}>
-              {!known && <circle cx={point.x} cy={point.y} r="33" fill="#87918c" opacity=".42" />}
-              {(selected || waypoint || current) && <circle cx={point.x} cy={point.y} r="28" fill="none" stroke={waypoint ? "#f4c66d" : "#f1e6b5"} strokeWidth="4" />}
-              <circle cx={point.x} cy={point.y} r={place.kind === "settlement" ? 16 : 12} fill={known ? place.color : "#aeb7b2"} stroke="#f4ecd2" strokeWidth="4" />
-              {current && <path d={`M${point.x - 7} ${point.y - 24} L${point.x} ${point.y - 43} L${point.x + 7} ${point.y - 24}Z`} fill="#f4d58e" stroke="#735e3c" strokeWidth="2" />}
-              {waypoint && <path d={`M${point.x - 10} ${point.y - 34} L${point.x} ${point.y - 57} L${point.x + 10} ${point.y - 34}Z`} fill="#f2bd57" stroke="#745625" strokeWidth="2" />}
-              {(known || selected) && <text x={point.x} y={point.y + 34} textAnchor="middle" className={`fallback-label ${selected ? "fallback-label-selected" : ""}`}>{known ? place.name : "Unknown"}</text>}
-            </g>;
-          })}
-        </g>
-      </svg>
-      <div className="fallback-mode-pill">Illustrated map view</div>
-    </div>
-  );
+export function WorldScene(props: WorldSceneProps) {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const { onRendererMode } = props;
+  const failed = useCallback(() => onRendererMode(false), [onRendererMode]);
+  const fallback = useMemo(() => <WorldFallback onSelect={props.onSelect} />, [props.onSelect]);
+  return <WebGLErrorBoundary fallback={fallback} onFail={failed}>
+    <Canvas
+      camera={{ position: [START.x, 2.2, START.z - 3.2], fov: 68, near: 0.1, far: 220 }}
+      dpr={[1, 1.5]}
+      gl={{ antialias: true, alpha: false, powerPreference: "high-performance" }}
+      onCreated={({ gl }) => { props.onCanvasReady(gl.domElement); props.onRendererMode(true); }}
+    >
+      <Suspense fallback={null}>
+        <SceneContents props={props} canvasRef={canvasRef} />
+      </Suspense>
+    </Canvas>
+  </WebGLErrorBoundary>;
 }
