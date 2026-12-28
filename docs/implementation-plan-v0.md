@@ -6,12 +6,21 @@
 
 - React + TypeScript + Vite application shell.
 - React Three Fiber / Three.js world renderer with an elevated third-person follow camera, a smooth capsule traveler, WASD movement, pointer-locked mouse orbit, keyboard camera controls, a single-SVG reticle, a detailed terrain mesh, instanced Jura forest, river, Lake Siss, mountain ranges, Tempest building cluster, city residents, and map markers.
-- Terrain now uses smooth multi-scale procedural relief, elevation and slope shading, subtle tiled ground grain, directional sunlight, and local shadows. Atlas placements stay fixed while the walkable scale gives the city, forests, and travel distances more room.
+- The default follow camera is 8.5 units from the roughly 1.8-unit traveler at 48° FOV. Terrain uses smooth multi-scale procedural relief, elevation and slope shading, tiled ground grain, close-up instanced grass tufts, directional sunlight, and local shadows. Atlas placements stay fixed while the walkable scale gives the city, forests, and travel distances more room.
+- Repeated forest objects, mountain peaks, 21 decorative homes, six city trees, and 7,600 grass tufts use instanced meshes. The scene caps device pixel ratio at 1.2, uses a 1024 shadow map, and memoizes the WebGL scene so player-position HUD updates do not rebuild the 3D hierarchy.
 - City buildings and forest trees have been enlarged to read above a 1.7 m eye-height camera.
 - 31 reference-map anchors share one source pixel coordinate space in both the atlas and 3D world.
 - Atlas has click-to-spawn for named markers and arbitrary map sections, pan, wheel and button zoom, search, and a location list.
 - Place, building, and resident inspection cards use HTML UI over the canvas.
 - Error boundary switches to an illustrated low-poly overview when WebGL cannot initialize.
+
+### Camera and performance pass
+
+- Reduced the default camera distance from 15.5 to 8.5 world units, about 4.7 traveler-heights. Scroll zoom ranges from 6.2 to 15.5 units.
+- Batches repeated scenery and decorative city structures, removes shadow casting from forest canopy and grass, halves the directional shadow map resolution, and caps pixel ratio at 1.2.
+- Adds a tiled procedural ground texture and low-cost instanced grass blades around the starting region. These are stylized material details, not scanned or photogrammetric assets.
+- The atlas coordinate plane is an authored renderer scale rather than a real-world distance model. The camera was too distant relative to the player; local buildings and trees are already several times the traveler's height, so increasing all world geometry would have made the composition less consistent.
+- No reliable WebGL frame-time measurement is available in the current browser environment; lint/build checks and the explicit geometry/render-cost reductions are the verification criteria for this pass.
 
 ## Next implementation passes
 

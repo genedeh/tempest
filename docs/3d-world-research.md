@@ -14,11 +14,11 @@
 The reference coordinate space is **2641 × 2035**. The explorer maps its pixels to a flat world plane with one linear transform:
 
 ```text
-world X = (map X − 1320.5) × 0.045
-world Z = (1017.5 − map Y) × 0.045
+world X = (map X − 1320.5) × 0.09
+world Z = (1017.5 − map Y) × 0.09
 ```
 
-That preserves the atlas's east/west and north/south arrangement and every relative marker distance. The `0.045` multiplier is an arbitrary renderer scale, not a claim about kilometers. World elevation is procedurally authored and is not inferred from the 2D map.
+That preserves the atlas's east/west and north/south arrangement and every relative marker distance. The `0.09` multiplier is an arbitrary renderer scale, not a claim about kilometers. It makes the full 2D atlas about **238 × 183 renderer units** across; the map's continental distances are compressed and should not be read as real-world travel distances. The local Tempest scene is authored around a roughly **1.8-unit traveler**, **3.6–5.2-unit civic buildings**, and forest trees roughly **7–10 units tall**. World elevation is procedurally authored and is not inferred from the 2D map.
 
 ### Setting context
 
@@ -31,6 +31,23 @@ That preserves the atlas's east/west and north/south arrangement and every relat
 - [Divine Tree](https://tensura.fandom.com/wiki/Divine_Tree) — a Sarion landmark. It is kept separate from the Voice of the World; research did not establish a canon claim that this tree controls reincarnation or grants skills.
 
 These wiki pages are useful community summaries, not primary light-novel editions. Names, summaries, and geography should be checked against a licensed novel translation or official material before making any stronger canon claim.
+
+## Camera and browser performance research
+
+There is no universal third-person follow distance; camera distance should be chosen relative to the character, field of view, and desired framing. Before the current adjustment, the camera sat **15.5 units** away from an approximately **1.8-unit** capsule (about **8.6 avatar-heights**), so the traveler read small against the world. The current default is **8.5 units** (about **4.7 avatar-heights**) at a **48° FOV**, with a **0.67-radian downward pitch**. This keeps the view elevated while making the traveler and nearby ground detail easier to read. The overall world scale did not need to be increased to solve that framing issue.
+
+Current browser guidance emphasizes instancing repeated objects, avoiding needless React-driven scene updates, and controlling pixel ratio and shadow cost. This pass batches the broad forest, decorative city homes and city trees, and mountain peaks; caps DPR at 1.2; reduces the shadow map from 2048 to 1024; and leaves grass and forest canopy out of the shadow map. The 256 × 208 terrain grid is about **106,500 triangles**. The grass is rendered as **7,600 instanced three-blade tufts** near the starting region rather than as thousands of React meshes.
+
+Camera and performance references:
+
+- [Unity Cinemachine Third Person Follow](https://docs.unity3d.com/Packages/com.unity.cinemachine@3.1/manual/CinemachineThirdPersonFollow.html) — follow camera distance and shoulder/arm composition.
+- [Unity Third Person Cameras](https://docs.unity3d.com/Packages/com.unity.cinemachine@3.1/manual/ThirdPersonCameras.html) — follow-camera setup examples.
+- [Unreal gameplay camera quick start](https://dev.epicgames.com/documentation/unreal-engine/gameplay-camera-system-quick-start) — third-person boom setup.
+- [React Three Fiber performance scaling](https://r3f.docs.pmnd.rs/advanced/scaling-performance) and [pitfalls](https://r3f.docs.pmnd.rs/advanced/pitfalls) — instancing and avoiding unnecessary render work.
+- [Three.js InstancedMesh](https://threejs.org/docs/pages/InstancedMesh.html) — repeated geometry batching.
+- [GPU Gems: Rendering Countless Blades of Waving Grass](https://developer.nvidia.com/gpugems/gpugems/part-i-natural-effects/chapter-7-rendering-countless-blades-waving-grass) — grass geometry and shader cost tradeoffs.
+
+The current browser environment cannot provide a reliable WebGL frame-time measurement, so the changes are based on renderer cost reduction and build checks rather than a claimed FPS benchmark.
 
 ## Regional reading applied to the 3D scene
 
