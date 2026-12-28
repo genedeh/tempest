@@ -1,42 +1,32 @@
-# Tempest — Colony Chronicle
+# Tempest — World Explorer
 
-A desktop-first, single-player browser prototype about arriving in the Central World, exploring its regions, and growing a small Tempest settlement. It uses original character art and an original low-poly map treatment inspired by the project's broad fantasy direction.
+A browser based, first person walk through a source informed reconstruction of the Jura-Tempest region. The playable view is a real Three.js world: forest canopy, rough terrain, a river and Lake Siss, mountain ridges, and a compact low-poly interpretation of Rimuru City.
 
 ## Run locally
 
 ```sh
-npm install
+npm ci
 npm run dev
 ```
 
-## Checks
+The 3D view needs WebGL. If WebGL is unavailable, the app shows an illustrated low-poly overview and keeps the regional atlas, place cards, and map selection available.
 
-```sh
-npm test
-npm run lint
-npm run build
-```
+## Controls
 
-## Current slice
+- **WASD** or arrow keys: walk
+- **Mouse Look**: click to capture the pointer; move the mouse to look; press **Esc** to release
+- **Atlas** or **M**: open the regional map
+- **Atlas map**: click a named marker or a map section to spawn at its coordinate; drag to pan; use the wheel or zoom buttons to change scale
+- Click a visible city building, resident, or regional marker to open its information card
 
-- Five deterministic world seeds with stable regional anchors and varied local nature.
-- Clickable regional map, unknown-region fog, scouting waypoints, and travel discovery.
-- Settlement view with NPC cards, portraits, trust conversations, and details that unlock through play.
-- Building cards with current output, condition, workers, assignment, repair, and upgrades; the resource strip uses the same production totals.
-- Reincarnation thought cards, rolled low-power race/profile, race passive growth, skill cooldowns, personal encounters, and a recoverable death loop.
-- Accelerated day clock, pause control, offline return report, and merchant decisions that pause catch-up when input is needed.
-- Army doctrine and objective cards with timed or no-timer decisions; the player can join a fight personally.
-- Three local IndexedDB save slots with JSON export/import.
-- A low-poly 3D scene on WebGL-capable browsers and an interactive illustrated map when WebGL is unavailable.
+## Map and world notes
 
-Character portraits and map art are original assets guided by the project art direction; no light-novel illustration or anime screenshot is reused.
+The 31 named map anchors use the pixel coordinates published in the linked community map project. The map keeps those positions stable in the atlas and 3D scene. It is a fan-maintained reference, not an official publisher map; local city streets, exact terrain heights, coastline contours, and building footprints are an authored reconstruction because no canonical street plan is available.
 
-Game saves stay in the current browser and site origin. A Vercel preview and production URL have separate browser storage; this prototype does not upload saves to a server.
-
-## Design notes
-
-- [Game design direction](docs/game-design-direction-v0.md)
+- [3D world research and coordinate method](docs/3d-world-research.md)
+- [World experience direction](docs/game-design-direction-v0.md)
 - [Art direction](docs/art-direction-v0.md)
 - [Implementation plan](docs/implementation-plan-v0.md)
-- [World knowledge](docs/knowledge.md)
-- [Skill catalog](docs/skill-catalog.md)
+- [Tensura knowledge base](docs/knowledge.md)
+
+The scene uses procedural original low-poly geometry. It does not reuse light-novel illustrations or anime screenshots.
